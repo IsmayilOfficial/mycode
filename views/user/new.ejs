@@ -1,0 +1,9 @@
+<%- include('../partials/header') %>
+
+<h2>New user</h2>
+
+<%- include('form', { changeset, action: '/users' }) %>
+
+<span><a href="/users">Back</a></span>
+
+<%- include('../partials/footer') %>

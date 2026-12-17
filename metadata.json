@@ -1,0 +1,4 @@
+{
+  "name": "Takso & PhoenixChat",
+  "description": "Migrated Node.js/Express application preserving Takso user management and PhoenixChat real-time messaging."
+}

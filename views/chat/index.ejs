@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+
+<div class="row">
+  <div class="col-md-12 alert alert-info">
+    Hello, <span id="User"><%= user %></span>!
+    <form action="/chat" method="get" class="form-inline pull-right" style="margin:0;">
+      <input type="text" name="user" value="<%= user %>" placeholder="Change display name" class="form-control input-sm">
+      <button type="submit" class="btn btn-default btn-xs">Join as</button>
+    </form>
+  </div>
+  <div class="col-md-8">
+    <h2>Messages</h2>
+    <input type="text" id="NewMessage" placeholder="Type and press enter..." class="form-control">
+    <ul id="MessageList" class="list-unstyled"></ul>
+  </div>
+  <div class="col-md-4">
+    <h2>Who’s Online</h2>
+    <ul id="UserList" class="list-unstyled">
+      <li>Loading online users...</li>
+    </ul>
+  </div>
+</div>
+
+<script src="/js/chat.js"></script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,123 @@
+import { Router, Request, Response } from 'express';
+import { UserRepo, buildChangeset } from '../models/user.js';
+
+const router = Router();
+
+function parseId(raw: string | string[] | undefined): number | null {
+  const val = Array.isArray(raw) ? raw[0] : raw;
+  if (!val || !/^\d+$/.test(val)) return null;
+  return Number.parseInt(val, 10);
+}
+
+// GET /users
+router.get('/', (req: Request, res: Response) => {
+  res.render('user/index', {
+    title: 'Hello Takso!',
+    users: UserRepo.all(),
+  });
+});
+
+// GET /users/new
+router.get('/new', (req: Request, res: Response) => {
+  res.render('user/new', {
+    title: 'Hello Takso!',
+    changeset: buildChangeset({}, null),
+  });
+});
+
+// POST /users
+router.post('/', (req: Request, res: Response) => {
+  const body = (req.body?.user ?? req.body ?? {}) as Record<string, string>;
+  const result = UserRepo.insert({
+    name: body.name,
+    username: body.username,
+    password: body.password,
+  });
+
+  if (result.ok) {
+    req.session.flash = { info: 'User created successfully.' };
+    res.redirect(`/users/${result.user.id}`);
+  } else {
+    res.status(422).render('user/new', {
+      title: 'Hello Takso!',
+      changeset: result.changeset,
+    });
+  }
+});
+
+// GET /users/:id
+router.get('/:id', (req: Request, res: Response) => {
+  const id = parseId(req.params.id);
+  const user = id !== null ? UserRepo.get(id) : undefined;
+  if (!user) {
+    req.session.flash = { error: 'User not found.' };
+    return res.redirect('/users');
+  }
+  res.render('user/show', {
+    title: 'Hello Takso!',
+    user,
+  });
+});
+
+// GET /users/:id/edit
+router.get('/:id/edit', (req: Request, res: Response) => {
+  const id = parseId(req.params.id);
+  const user = id !== null ? UserRepo.get(id) : undefined;
+  if (!user) {
+    req.session.flash = { error: 'User not found.' };
+    return res.redirect('/users');
+  }
+  res.render('user/edit', {
+    title: 'Hello Takso!',
+    user,
+    changeset: buildChangeset(user, null),
+  });
+});
+
+// POST/PUT/PATCH /users/:id
+function handleUpdate(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  const user = id !== null ? UserRepo.get(id) : undefined;
+  if (!user) {
+    req.session.flash = { error: 'User not found.' };
+    return res.redirect('/users');
+  }
+
+  const body = (req.body?.user ?? req.body ?? {}) as Record<string, string>;
+  const result = UserRepo.update(user, {
+    name: body.name,
+    username: body.username,
+    password: body.password,
+  });
+
+  if (result.ok) {
+    req.session.flash = { info: 'User updated successfully.' };
+    res.redirect(`/users/${result.user.id}`);
+  } else {
+    res.status(422).render('user/edit', {
+      title: 'Hello Takso!',
+      user,
+      changeset: result.changeset,
+    });
+  }
+}
+
+router.post('/:id', handleUpdate);
+router.put('/:id', handleUpdate);
+router.patch('/:id', handleUpdate);
+
+// POST/DELETE /users/:id/delete
+function handleDelete(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  if (id !== null && UserRepo.delete(id)) {
+    req.session.flash = { info: 'User deleted successfully.' };
+  } else {
+    req.session.flash = { error: 'User not found.' };
+  }
+  res.redirect('/users');
+}
+
+router.post('/:id/delete', handleDelete);
+router.delete('/:id', handleDelete);
+
+export default router;

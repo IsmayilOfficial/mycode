@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+
+<h2>Listing users</h2>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Username</th>
+      <th>Password</th>
+
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+<% if (users.length === 0) { %>
+    <tr>
+      <td colspan="4" class="text-muted">No users yet.</td>
+    </tr>
+<% } %>
+<% for (const user of users) { %>
+    <tr>
+      <td><%= user.name %></td>
+      <td><%= user.username %></td>
+      <td><%= user.password %></td>
+
+      <td class="text-right">
+        <span><a href="/users/<%= user.id %>" class="btn btn-default btn-xs">Show</a></span>
+        <span><a href="/users/<%= user.id %>/edit" class="btn btn-default btn-xs">Edit</a></span>
+        <span>
+          <form action="/users/<%= user.id %>/delete" method="post" style="display:inline; margin:0;">
+            <button type="submit" class="btn btn-danger btn-xs">Delete</button>
+          </form>
+        </span>
+      </td>
+    </tr>
+<% } %>
+  </tbody>
+</table>
+
+<span><a href="/users/new">New user</a></span>
+
+<%- include('../partials/footer') %>

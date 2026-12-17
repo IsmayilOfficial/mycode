@@ -1,0 +1,35 @@
+<form action="<%= action %>" method="post">
+  <% if (changeset.action && !changeset.valid) { %>
+    <div class="alert alert-danger">
+      <p>Oops, something went wrong! Please check the errors below.</p>
+    </div>
+  <% } %>
+
+  <div class="form-group <%= changeset.errors.name ? 'has-error' : '' %>">
+    <label for="user_name" class="control-label">Name</label>
+    <input type="text" id="user_name" name="user[name]" value="<%= changeset.data.name || '' %>" class="form-control">
+    <% if (changeset.errors.name) { %>
+      <span class="help-block"><%= changeset.errors.name %></span>
+    <% } %>
+  </div>
+
+  <div class="form-group <%= changeset.errors.username ? 'has-error' : '' %>">
+    <label for="user_username" class="control-label">Username</label>
+    <input type="text" id="user_username" name="user[username]" value="<%= changeset.data.username || '' %>" class="form-control">
+    <% if (changeset.errors.username) { %>
+      <span class="help-block"><%= changeset.errors.username %></span>
+    <% } %>
+  </div>
+
+  <div class="form-group <%= changeset.errors.password ? 'has-error' : '' %>">
+    <label for="user_password" class="control-label">Password</label>
+    <input type="text" id="user_password" name="user[password]" value="<%= changeset.data.password || '' %>" class="form-control">
+    <% if (changeset.errors.password) { %>
+      <span class="help-block"><%= changeset.errors.password %></span>
+    <% } %>
+  </div>
+
+  <div class="form-group">
+    <button type="submit" class="btn btn-primary">Submit</button>
+  </div>
+</form>

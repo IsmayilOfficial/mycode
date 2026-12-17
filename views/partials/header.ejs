@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Migrated Node.js/Express application preserving Takso user management and PhoenixChat real-time messaging.">
+    <meta property="og:title" content="Takso &amp; PhoenixChat">
+    <meta property="og:description" content="Migrated Node.js/Express application preserving Takso user management and PhoenixChat real-time messaging.">
+    <meta name="author" content="">
+
+    <title><%= title || 'Takso & PhoenixChat' %></title>
+    <link rel="stylesheet" href="/css/phoenix.css">
+    <link rel="stylesheet" href="/css/app.css">
+  </head>
+
+  <body>
+    <div class="container">
+      <header class="header">
+        <nav role="navigation">
+          <ul class="nav nav-pills pull-right">
+            <li class="<%= currentPath === '/' ? 'active' : '' %>"><a href="/">Home</a></li>
+            <li class="<%= currentPath.startsWith('/users') ? 'active' : '' %>"><a href="/users">Users</a></li>
+            <li class="<%= currentPath.startsWith('/chat') ? 'active' : '' %>"><a href="/chat">Chat</a></li>
+            <li><a href="http://www.phoenixframework.org/docs" target="_blank" rel="noopener noreferrer">Get Started</a></li>
+          </ul>
+        </nav>
+        <a href="/"><span class="logo"></span></a>
+      </header>
+
+      <p class="alert alert-info" role="alert"><%= flash.info || '' %></p>
+      <p class="alert alert-danger" role="alert"><%= flash.error || '' %></p>
+
+      <main role="main">
