@@ -23,7 +23,7 @@
 
   <div class="form-group <%= changeset.errors.password ? 'has-error' : '' %>">
     <label for="user_password" class="control-label">Password</label>
-    <input type="text" id="user_password" name="user[password]" value="<%= changeset.data.password || '' %>" class="form-control">
+    <input type="password" id="user_password" name="user[password]" value="" placeholder="<%= action === '/users' ? 'Enter password' : 'Leave blank to keep current password' %>" class="form-control" autocomplete="new-password">
     <% if (changeset.errors.password) { %>
       <span class="help-block"><%= changeset.errors.password %></span>
     <% } %>

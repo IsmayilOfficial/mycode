@@ -1,21 +1,18 @@
+import crypto from 'node:crypto';
+import { db } from '../db/database.js';
+
 export interface User {
   id: number;
   name: string;
   username: string;
-  password: string;
-  insertedAt: Date;
-  updatedAt: Date;
+  insertedAt: string;
+  updatedAt: string;
 }
 
 export interface UserInput {
   name?: string;
   username?: string;
   password?: string;
-}
-
-export interface ChangesetError {
-  field: keyof UserInput;
-  message: string;
 }
 
 export interface UserChangeset {
@@ -25,28 +22,78 @@ export interface UserChangeset {
   valid: boolean;
 }
 
-const users = new Map<number, User>();
-let nextId = 1;
+interface UserRow {
+  id: number;
+  name: string;
+  username: string;
+  password_hash: string;
+  inserted_at: string;
+  updated_at: string;
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function mapRow(row: UserRow): User {
+  return {
+    id: row.id,
+    name: row.name,
+    username: row.username,
+    insertedAt: row.inserted_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+const selectAllStmt = db.prepare<[], UserRow>(
+  'SELECT id, name, username, password_hash, inserted_at, updated_at FROM users ORDER BY id ASC'
+);
+
+const selectByIdStmt = db.prepare<[number], UserRow>(
+  'SELECT id, name, username, password_hash, inserted_at, updated_at FROM users WHERE id = ?'
+);
+
+const insertStmt = db.prepare<[string, string, string]>(
+  'INSERT INTO users (name, username, password_hash) VALUES (?, ?, ?)'
+);
+
+const updateWithPasswordStmt = db.prepare<[string, string, string, number]>(
+  "UPDATE users SET name = ?, username = ?, password_hash = ?, updated_at = datetime('now') WHERE id = ?"
+);
+
+const updateWithoutPasswordStmt = db.prepare<[string, string, number]>(
+  "UPDATE users SET name = ?, username = ?, updated_at = datetime('now') WHERE id = ?"
+);
+
+const deleteStmt = db.prepare<[number]>('DELETE FROM users WHERE id = ?');
 
 export function buildChangeset(
   data: UserInput = {},
   action: 'insert' | 'update' | null = null
 ): UserChangeset {
   const normalized: UserInput = {
-    name: typeof data.name === 'string' ? data.name.trim() : '',
-    username: typeof data.username === 'string' ? data.username.trim() : '',
-    password: typeof data.password === 'string' ? data.password.trim() : '',
+    name: typeof data.name === 'string' ? data.name.trim().slice(0, 120) : '',
+    username: typeof data.username === 'string' ? data.username.trim().slice(0, 120) : '',
+    password: typeof data.password === 'string' ? data.password.trim().slice(0, 200) : '',
   };
 
   const errors: Partial<Record<keyof UserInput, string>> = {};
   if (action !== null) {
     if (!normalized.name) errors.name = "can't be blank";
     if (!normalized.username) errors.username = "can't be blank";
-    if (!normalized.password) errors.password = "can't be blank";
+    if (action === 'insert' && !normalized.password) {
+      errors.password = "can't be blank";
+    }
   }
 
   return {
-    data: normalized,
+    data: {
+      name: normalized.name,
+      username: normalized.username,
+      password: '',
+    },
     action,
     errors,
     valid: Object.keys(errors).length === 0,
@@ -55,11 +102,12 @@ export function buildChangeset(
 
 export const UserRepo = {
   all(): User[] {
-    return Array.from(users.values());
+    return selectAllStmt.all().map(mapRow);
   },
 
   get(id: number): User | undefined {
-    return users.get(id);
+    const row = selectByIdStmt.get(id);
+    return row ? mapRow(row) : undefined;
   },
 
   insert(input: UserInput): { ok: true; user: User } | { ok: false; changeset: UserChangeset } {
@@ -67,17 +115,17 @@ export const UserRepo = {
     if (!changeset.valid) {
       return { ok: false, changeset };
     }
-    const now = new Date();
-    const user: User = {
-      id: nextId++,
-      name: changeset.data.name || '',
-      username: changeset.data.username || '',
-      password: changeset.data.password || '',
-      insertedAt: now,
-      updatedAt: now,
-    };
-    users.set(user.id, user);
-    return { ok: true, user };
+
+    const name = (input.name ?? '').trim().slice(0, 120);
+    const username = (input.username ?? '').trim().slice(0, 120);
+    const passwordHash = hashPassword((input.password ?? '').trim().slice(0, 200));
+
+    const info = insertStmt.run(name, username, passwordHash);
+    const created = this.get(Number(info.lastInsertRowid));
+    if (!created) {
+      throw new Error('Failed to load newly created user');
+    }
+    return { ok: true, user: created };
   },
 
   update(
@@ -88,18 +136,26 @@ export const UserRepo = {
     if (!changeset.valid) {
       return { ok: false, changeset };
     }
-    const updated: User = {
-      ...existing,
-      name: changeset.data.name || '',
-      username: changeset.data.username || '',
-      password: changeset.data.password || '',
-      updatedAt: new Date(),
-    };
-    users.set(updated.id, updated);
+
+    const name = (input.name ?? '').trim().slice(0, 120);
+    const username = (input.username ?? '').trim().slice(0, 120);
+    const rawPassword = (input.password ?? '').trim().slice(0, 200);
+
+    if (rawPassword) {
+      updateWithPasswordStmt.run(name, username, hashPassword(rawPassword), existing.id);
+    } else {
+      updateWithoutPasswordStmt.run(name, username, existing.id);
+    }
+
+    const updated = this.get(existing.id);
+    if (!updated) {
+      throw new Error('Failed to load updated user');
+    }
     return { ok: true, user: updated };
   },
 
   delete(id: number): boolean {
-    return users.delete(id);
+    const info = deleteStmt.run(id);
+    return info.changes > 0;
   },
 };
