@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+
+<section class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <div class="brand-mark auth-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <h1>Sign in to TaksoChat</h1>
+      <p class="auth-subtitle">Use an existing user account for a verified chat badge and cross-session edit/delete controls.</p>
+    </div>
+
+    <% if (error) { %>
+      <div class="tc-alert tc-alert-danger" role="alert"><%= error %></div>
+    <% } %>
+
+    <form action="/login" method="post" class="auth-form" autocomplete="on">
+      <input type="hidden" name="next" value="<%= nextPath %>">
+
+      <div class="form-group">
+        <label for="LoginUsername">Username</label>
+        <input
+          type="text"
+          id="LoginUsername"
+          name="username"
+          value="<%= username %>"
+          class="form-control tc-input"
+          placeholder="Enter your username"
+          required
+          autofocus
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="LoginPassword">Password</label>
+        <input
+          type="password"
+          id="LoginPassword"
+          name="password"
+          class="form-control tc-input"
+          placeholder="Enter your password"
+          required
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button type="submit" class="btn tc-btn-primary btn-block">Sign In</button>
+    </form>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <div class="auth-links">
+      <a href="/chat" class="btn tc-btn-secondary btn-block">Continue as Guest</a>
+      <p class="auth-footer-note">
+        Need an account? <a href="/users/new">Create one in Users</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

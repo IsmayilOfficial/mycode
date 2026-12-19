@@ -1,151 +1,315 @@
-<%- include('../partials/header') %>
+<%- include('../partials/header', { fullWorkspace: true }) %>
 
-<div class="row">
-  <div class="col-md-12 alert alert-info">
-    Hello, <span id="User"><%= user %></span>! You are in channel <strong>#<span id="CurrentRoom"><%= room %></span></strong>.
-    <form action="/chat" method="get" class="form-inline pull-right">
-      <input type="hidden" name="room" id="JoinRoomHidden" value="<%= room %>">
-      <input type="text" name="user" value="<%= user %>" placeholder="Change display name" class="form-control input-sm">
-      <button type="submit" class="btn btn-default btn-xs">Join as</button>
-    </form>
-  </div>
-  <div class="col-md-8">
-    <div class="clearfix">
-      <div class="btn-group pull-right" role="group" aria-label="Export chat messages">
-        <a href="/api/chat/export?format=json&amp;room=<%= encodeURIComponent(room) %>" download="chat-messages-<%= room %>.json" id="ExportJsonBtn" class="btn btn-default btn-xs">Export Room JSON</a>
-        <a href="/api/chat/export?format=csv&amp;room=<%= encodeURIComponent(room) %>" download="chat-messages-<%= room %>.csv" id="ExportCsvBtn" class="btn btn-default btn-xs">Export Room CSV</a>
-        <a href="/api/chat/export?format=json" download="chat-messages.json" class="btn btn-default btn-xs">Export All JSON</a>
-      </div>
-      <h2>Messages — #<span id="MessagesRoomHeading"><%= room %></span></h2>
-    </div>
-    <div class="form-group">
-      <div class="input-group">
-        <input type="search" id="MessageSearch" placeholder="Filter messages in #<%= room %>..." class="form-control" aria-label="Filter messages in active channel">
-        <span class="input-group-btn">
-          <button type="button" id="ClearSearchBtn" class="btn btn-default" disabled>Clear</button>
-        </span>
-      </div>
-    </div>
-    <p id="SearchStatus" class="text-muted small hidden"></p>
+<div
+  id="ChatApp"
+  class="workspace-shell"
+  data-owner-tag="<%= ownerTag || '' %>"
+  data-signed-in="<%= isSignedIn ? 'true' : 'false' %>"
+>
+  <span id="OwnerTag" class="sr-only"><%= ownerTag || '' %></span>
+  <span id="CurrentRoom" class="sr-only"><%= room %></span>
 
-    <div class="form-group">
-      <input type="text" id="NewMessage" placeholder="Type message (or ```lang code```) and press enter..." class="form-control">
-    </div>
-    <div class="form-group">
-      <div class="btn-group btn-group-xs" role="group" aria-label="Share rich content">
-        <button type="button" id="ToggleCodeBtn" class="btn btn-default">Share Code Snippet</button>
-        <button type="button" id="ToggleImageBtn" class="btn btn-default">Share Image</button>
-      </div>
-    </div>
-
-    <div id="CodeComposer" class="panel panel-default hidden">
-      <div class="panel-heading">Share Code Snippet</div>
-      <div class="panel-body">
-        <div class="form-group">
-          <label for="CodeLangSelect" class="control-label">Language</label>
-          <select id="CodeLangSelect" class="form-control input-sm">
-            <option value="plaintext">Plain Text</option>
-            <option value="typescript">TypeScript</option>
-            <option value="javascript">JavaScript</option>
-            <option value="elixir">Elixir</option>
-            <option value="python">Python</option>
-            <option value="sql">SQL</option>
-            <option value="bash">Bash</option>
-            <option value="html">HTML</option>
-            <option value="css">CSS</option>
-            <option value="json">JSON</option>
-          </select>
+  <!-- Left Dark Slate Sidebar -->
+  <aside class="workspace-sidebar" aria-label="Channels and online members">
+    <div class="sidebar-scroll">
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <h2 class="sidebar-heading">Channels</h2>
         </div>
-        <div class="form-group">
-          <label for="CodeSnippetInput" class="control-label">Code</label>
-          <textarea id="CodeSnippetInput" rows="4" class="form-control" placeholder="Paste or type formatted code..."></textarea>
-        </div>
-        <button type="button" id="SendCodeBtn" class="btn btn-primary btn-xs">Send Code Snippet</button>
-        <button type="button" id="CancelCodeBtn" class="btn btn-default btn-xs">Cancel</button>
-      </div>
-    </div>
-
-    <div id="ImageComposer" class="panel panel-default hidden">
-      <div class="panel-heading">Share Image</div>
-      <div class="panel-body">
-        <div class="form-group">
-          <label for="ImageFileInput" class="control-label">Upload Image (PNG, JPEG, GIF, WEBP up to 2 MB)</label>
-          <input type="file" id="ImageFileInput" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control input-sm">
-        </div>
-        <div class="form-group">
-          <label for="ImageUrlInput" class="control-label">Or Image URL</label>
-          <input type="url" id="ImageUrlInput" class="form-control input-sm" placeholder="https://example.com/image.png">
-        </div>
-        <div class="form-group">
-          <label for="ImageCaptionInput" class="control-label">Caption (optional)</label>
-          <input type="text" id="ImageCaptionInput" class="form-control input-sm" placeholder="Add a short caption...">
-        </div>
-        <button type="button" id="SendImageBtn" class="btn btn-primary btn-xs">Send Image</button>
-        <button type="button" id="CancelImageBtn" class="btn btn-default btn-xs">Cancel</button>
-        <span id="ImageUploadStatus" class="text-muted small"></span>
-      </div>
-    </div>
-
-    <div id="PinnedPanel" class="panel panel-warning hidden" aria-live="polite">
-      <div class="panel-heading clearfix">
-        <span class="glyphicon glyphicon-pushpin" aria-hidden="true"></span>
-        <strong>Pinned Messages</strong>
-        <span id="PinnedCount" class="badge">0</span>
-        <button type="button" id="TogglePinnedBtn" class="btn btn-default btn-xs pull-right">Hide</button>
-      </div>
-      <ul id="PinnedList" class="list-group"></ul>
-    </div>
-
-    <p id="TypingIndicator" class="text-muted small hidden" aria-live="polite"></p>
-    <ul id="MessageList" class="list-unstyled"></ul>
-  </div>
-  <div class="col-md-4">
-    <div id="ThreadPanel" class="panel panel-info hidden" aria-live="polite">
-      <div class="panel-heading clearfix">
-        <span class="glyphicon glyphicon-comment" aria-hidden="true"></span>
-        <strong>Thread</strong>
-        <span id="ThreadReplyCount" class="badge">0</span>
-        <button type="button" id="CloseThreadBtn" class="btn btn-default btn-xs pull-right">Close</button>
-      </div>
-      <div id="ThreadParent" class="panel-body"></div>
-      <ul id="ThreadReplyList" class="list-group"></ul>
-      <div class="panel-footer">
-        <form id="ThreadReplyForm">
-          <div class="input-group">
-            <input type="text" id="ThreadReplyInput" placeholder="Reply in thread..." class="form-control input-sm" aria-label="Reply in thread">
+        <ul id="RoomList" class="room-list">
+          <% for (const ch of rooms) { %>
+            <li class="<%= ch === room ? 'active' : '' %>">
+              <a
+                href="/chat?user=<%= encodeURIComponent(user) %>&amp;room=<%= encodeURIComponent(ch) %>"
+                data-room="<%= ch %>"
+                class="room-link"
+              >
+                <span class="room-link-label">
+                  <span class="room-hash" aria-hidden="true">#</span><%= ch %>
+                </span>
+                <span class="badge unread-badge hidden" data-unread-room="<%= ch %>">0</span>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+        <form id="NewRoomForm" class="sidebar-room-form">
+          <div class="input-group input-group-sm">
+            <input
+              type="text"
+              id="NewRoomInput"
+              placeholder="New or existing channel"
+              class="form-control sidebar-input"
+              aria-label="Create or join channel"
+            >
             <span class="input-group-btn">
-              <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+              <button type="submit" class="btn sidebar-btn">Join</button>
             </span>
           </div>
         </form>
       </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <h2 class="sidebar-heading">Online</h2>
+          <span id="OnlineCountBadge" class="sidebar-count-pill">0</span>
+        </div>
+        <ul id="UserList" class="presence-list">
+          <li class="presence-empty">Loading online users...</li>
+        </ul>
+      </div>
     </div>
 
-    <h2>Channels</h2>
-    <ul id="RoomList" class="nav nav-pills nav-stacked">
-      <% for (const ch of rooms) { %>
-        <li class="<%= ch === room ? 'active' : '' %>">
-          <a href="/chat?user=<%= encodeURIComponent(user) %>&amp;room=<%= encodeURIComponent(ch) %>" data-room="<%= ch %>">#<%= ch %></a>
-        </li>
-      <% } %>
-    </ul>
-    <form id="NewRoomForm" class="form-group">
-      <div class="input-group">
-        <input type="text" id="NewRoomInput" placeholder="Create or join channel..." class="form-control input-sm" aria-label="New channel name">
-        <span class="input-group-btn">
-          <button type="submit" class="btn btn-default btn-sm">Join</button>
-        </span>
+    <div class="sidebar-footer">
+      <div class="identity-row">
+        <div class="identity-avatar" aria-hidden="true"><%= (user || 'G').trim().charAt(0).toUpperCase() %></div>
+        <div class="identity-meta">
+          <div class="identity-name-row">
+            <span id="User" class="identity-name"><%= user %></span>
+            <% if (isSignedIn) { %>
+              <span class="verified-badge" title="Signed-in account">Verified</span>
+            <% } else { %>
+              <span class="guest-badge">Guest</span>
+            <% } %>
+          </div>
+          <div class="identity-sub">
+            <% if (isSignedIn && authUser) { %>
+              @<%= authUser.username %>
+            <% } else { %>
+              Display name session
+            <% } %>
+          </div>
+        </div>
       </div>
-    </form>
 
-    <h2>Who’s Online</h2>
-    <ul id="UserList" class="list-unstyled">
-      <li>Loading online users...</li>
-    </ul>
-  </div>
+      <% if (isSignedIn) { %>
+        <form action="/logout" method="post" class="sidebar-auth-form">
+          <button type="submit" class="btn sidebar-btn-block">Sign Out</button>
+        </form>
+      <% } else { %>
+        <form action="/chat" method="get" class="sidebar-guest-form">
+          <input type="hidden" name="room" id="JoinRoomHidden" value="<%= room %>">
+          <div class="input-group input-group-sm">
+            <input
+              type="text"
+              name="user"
+              value="<%= user %>"
+              placeholder="Display name"
+              class="form-control sidebar-input"
+              aria-label="Change guest display name"
+            >
+            <span class="input-group-btn">
+              <button type="submit" class="btn sidebar-btn">Set</button>
+            </span>
+          </div>
+        </form>
+        <a href="/login?next=<%= encodeURIComponent('/chat?room=' + room) %>" class="btn sidebar-signin-link">
+          Sign in with account
+        </a>
+      <% } %>
+    </div>
+  </aside>
+
+  <!-- Center Main Chat Pane -->
+  <section class="workspace-center" aria-label="Active chat channel">
+    <div class="chat-header">
+      <div class="chat-header-title">
+        <span class="chat-header-hash" aria-hidden="true">#</span>
+        <h1 id="MessagesRoomHeading"><%= room %></h1>
+      </div>
+
+      <div class="chat-header-tools">
+        <div class="chat-search-wrap">
+          <input
+            type="search"
+            id="MessageSearch"
+            placeholder="Filter messages in #<%= room %>..."
+            class="form-control input-sm chat-search-input"
+            aria-label="Filter messages in active channel"
+          >
+          <button type="button" id="ClearSearchBtn" class="btn btn-default btn-xs chat-search-clear" disabled>Clear</button>
+        </div>
+
+        <div class="btn-group btn-group-xs chat-export-group" role="group" aria-label="Export chat messages">
+          <a href="/api/chat/export?format=json&amp;room=<%= encodeURIComponent(room) %>" download="chat-messages-<%= room %>.json" id="ExportJsonBtn" class="btn btn-default">JSON</a>
+          <a href="/api/chat/export?format=csv&amp;room=<%= encodeURIComponent(room) %>" download="chat-messages-<%= room %>.csv" id="ExportCsvBtn" class="btn btn-default">CSV</a>
+          <a href="/api/chat/export?format=json" download="chat-messages.json" class="btn btn-default" title="Export all channels as JSON">All</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="SearchStatus" class="search-status-bar hidden" aria-live="polite"></div>
+
+    <div id="PinnedPanel" class="pinned-drawer hidden" aria-live="polite">
+      <div class="pinned-drawer-header">
+        <span class="pinned-title">
+          <span class="glyphicon glyphicon-pushpin" aria-hidden="true"></span>
+          Pinned Messages
+          <span id="PinnedCount" class="pinned-count">0</span>
+        </span>
+        <button type="button" id="TogglePinnedBtn" class="btn btn-default btn-xs">Hide</button>
+      </div>
+      <ul id="PinnedList" class="pinned-list"></ul>
+    </div>
+
+    <div id="MessageFeedScroll" class="message-feed-scroll">
+      <ul id="MessageList" class="message-list"></ul>
+    </div>
+
+    <div class="composer-area">
+      <p id="TypingIndicator" class="typing-indicator hidden" aria-live="polite"></p>
+      <p id="MessageActionError" class="composer-error hidden" role="alert"></p>
+
+      <div id="CodeComposer" class="composer-popover hidden">
+        <div class="composer-popover-header">
+          <strong>Share Code Snippet</strong>
+          <button type="button" id="CancelCodeBtn" class="btn btn-default btn-xs">Close</button>
+        </div>
+        <div class="composer-popover-body">
+          <div class="form-group form-group-sm">
+            <label for="CodeLangSelect" class="control-label">Language</label>
+            <select id="CodeLangSelect" class="form-control input-sm">
+              <option value="plaintext">Plain Text</option>
+              <option value="typescript">TypeScript</option>
+              <option value="javascript">JavaScript</option>
+              <option value="elixir">Elixir</option>
+              <option value="python">Python</option>
+              <option value="sql">SQL</option>
+              <option value="bash">Bash</option>
+              <option value="html">HTML</option>
+              <option value="css">CSS</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+          <div class="form-group form-group-sm">
+            <label for="CodeSnippetInput" class="control-label">Code</label>
+            <textarea id="CodeSnippetInput" rows="4" class="form-control tc-code-textarea" placeholder="Paste or type formatted code..."></textarea>
+          </div>
+          <button type="button" id="SendCodeBtn" class="btn tc-btn-primary btn-xs">Send Code Snippet</button>
+        </div>
+      </div>
+
+      <div id="ImageComposer" class="composer-popover hidden">
+        <div class="composer-popover-header">
+          <strong>Share Image</strong>
+          <button type="button" id="CancelImageBtn" class="btn btn-default btn-xs">Close</button>
+        </div>
+        <div class="composer-popover-body">
+          <div class="form-group form-group-sm">
+            <label for="ImageFileInput" class="control-label">Upload Image (PNG, JPEG, GIF, WEBP up to 2 MB)</label>
+            <input type="file" id="ImageFileInput" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control input-sm">
+          </div>
+          <div class="form-group form-group-sm">
+            <label for="ImageUrlInput" class="control-label">Or Image URL</label>
+            <input type="url" id="ImageUrlInput" class="form-control input-sm" placeholder="https://example.com/image.png">
+          </div>
+          <div class="form-group form-group-sm">
+            <label for="ImageCaptionInput" class="control-label">Caption (optional)</label>
+            <input type="text" id="ImageCaptionInput" class="form-control input-sm" placeholder="Add a short caption...">
+          </div>
+          <div class="composer-popover-actions">
+            <button type="button" id="SendImageBtn" class="btn tc-btn-primary btn-xs">Send Image</button>
+            <span id="ImageUploadStatus" class="text-muted small"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="VoiceComposer" class="composer-popover hidden">
+        <div class="composer-popover-header">
+          <span class="voice-header-title">
+            <span class="glyphicon glyphicon-volume-up" aria-hidden="true"></span>
+            <strong>Record Voice Clip</strong>
+          </span>
+          <div class="voice-header-right">
+            <span id="VoiceTimer" class="label label-default">0:00</span>
+            <button type="button" id="CancelVoiceBtn" class="btn btn-default btn-xs">Close</button>
+          </div>
+        </div>
+        <div class="composer-popover-body">
+          <div class="form-group form-group-sm">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Voice recording controls">
+              <button type="button" id="StartRecordBtn" class="btn btn-danger">
+                <span class="glyphicon glyphicon-record" aria-hidden="true"></span> Start Recording
+              </button>
+              <button type="button" id="StopRecordBtn" class="btn btn-default" disabled>
+                <span class="glyphicon glyphicon-stop" aria-hidden="true"></span> Stop
+              </button>
+              <button type="button" id="DiscardRecordBtn" class="btn btn-default" disabled>Discard</button>
+            </div>
+            <span id="VoiceStatus" class="text-muted small voice-status-text" aria-live="polite"></span>
+          </div>
+          <div id="VoicePreviewWrap" class="form-group form-group-sm hidden">
+            <audio id="VoicePreview" controls preload="metadata" class="voice-audio-player"></audio>
+          </div>
+          <div class="form-group form-group-sm">
+            <label for="VoiceCaptionInput" class="control-label">Label (optional)</label>
+            <input type="text" id="VoiceCaptionInput" class="form-control input-sm" placeholder="Add a short label for this voice clip...">
+          </div>
+          <button type="button" id="SendVoiceBtn" class="btn tc-btn-primary btn-xs" disabled>Send Voice Clip</button>
+        </div>
+      </div>
+
+      <div class="composer-box">
+        <input
+          type="text"
+          id="NewMessage"
+          placeholder="Message #<%= room %> (press Enter to send, or use ```lang code```)"
+          class="composer-input"
+          autocomplete="off"
+        >
+        <div class="composer-toolbar">
+          <div class="composer-attach-group" role="group" aria-label="Share rich content">
+            <button type="button" id="ToggleCodeBtn" class="composer-tool-btn">
+              <span class="glyphicon glyphicon-console" aria-hidden="true"></span> Code
+            </button>
+            <button type="button" id="ToggleImageBtn" class="composer-tool-btn">
+              <span class="glyphicon glyphicon-picture" aria-hidden="true"></span> Image
+            </button>
+            <button type="button" id="ToggleVoiceBtn" class="composer-tool-btn">
+              <span class="glyphicon glyphicon-record" aria-hidden="true"></span> Voice
+            </button>
+          </div>
+          <button type="button" id="SendMessageBtn" class="btn tc-btn-primary btn-xs">Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Thread Drawer -->
+  <aside id="ThreadPanel" class="workspace-thread hidden" aria-label="Thread replies" aria-live="polite">
+    <div class="thread-header">
+      <div class="thread-title">
+        <span class="glyphicon glyphicon-comment" aria-hidden="true"></span>
+        <strong>Thread</strong>
+        <span id="ThreadReplyCount" class="thread-count-pill">0</span>
+      </div>
+      <button type="button" id="CloseThreadBtn" class="btn btn-default btn-xs">Close</button>
+    </div>
+
+    <div class="thread-scroll">
+      <div id="ThreadParent" class="thread-parent"></div>
+      <ul id="ThreadReplyList" class="thread-reply-list"></ul>
+    </div>
+
+    <div class="thread-footer">
+      <form id="ThreadReplyForm">
+        <div class="input-group input-group-sm">
+          <input
+            type="text"
+            id="ThreadReplyInput"
+            placeholder="Reply in thread..."
+            class="form-control"
+            aria-label="Reply in thread"
+          >
+          <span class="input-group-btn">
+            <button type="submit" class="btn tc-btn-primary">Reply</button>
+          </span>
+        </div>
+      </form>
+    </div>
+  </aside>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/chat.js"></script>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/footer', { fullWorkspace: true }) %>

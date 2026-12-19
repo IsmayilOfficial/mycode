@@ -46,13 +46,18 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     room TEXT NOT NULL DEFAULT 'lobby',
     user TEXT NOT NULL,
+    author_id INTEGER,
+    guest_owner_id TEXT,
     body TEXT NOT NULL,
     message_type TEXT NOT NULL DEFAULT 'text',
     code_lang TEXT,
     image_url TEXT,
+    audio_url TEXT,
+    audio_duration REAL,
     is_pinned INTEGER NOT NULL DEFAULT 0,
     pinned_by TEXT,
     pinned_at TEXT,
+    edited_at TEXT,
     timestamp TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -89,6 +94,12 @@ const colSet = new Set(columns.map((c) => c.name));
 if (!colSet.has('room')) {
   db.exec("ALTER TABLE chat_messages ADD COLUMN room TEXT NOT NULL DEFAULT 'lobby';");
 }
+if (!colSet.has('author_id')) {
+  db.exec('ALTER TABLE chat_messages ADD COLUMN author_id INTEGER;');
+}
+if (!colSet.has('guest_owner_id')) {
+  db.exec('ALTER TABLE chat_messages ADD COLUMN guest_owner_id TEXT;');
+}
 if (!colSet.has('message_type')) {
   db.exec("ALTER TABLE chat_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'text';");
 }
@@ -98,6 +109,12 @@ if (!colSet.has('code_lang')) {
 if (!colSet.has('image_url')) {
   db.exec('ALTER TABLE chat_messages ADD COLUMN image_url TEXT;');
 }
+if (!colSet.has('audio_url')) {
+  db.exec('ALTER TABLE chat_messages ADD COLUMN audio_url TEXT;');
+}
+if (!colSet.has('audio_duration')) {
+  db.exec('ALTER TABLE chat_messages ADD COLUMN audio_duration REAL;');
+}
 if (!colSet.has('is_pinned')) {
   db.exec('ALTER TABLE chat_messages ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;');
 }
@@ -106,6 +123,9 @@ if (!colSet.has('pinned_by')) {
 }
 if (!colSet.has('pinned_at')) {
   db.exec('ALTER TABLE chat_messages ADD COLUMN pinned_at TEXT;');
+}
+if (!colSet.has('edited_at')) {
+  db.exec('ALTER TABLE chat_messages ADD COLUMN edited_at TEXT;');
 }
 
 db.exec('CREATE INDEX IF NOT EXISTS idx_chat_messages_room_id ON chat_messages (room, id);');

@@ -1,34 +1,104 @@
+<% const isWorkspace = typeof fullWorkspace !== 'undefined' && fullWorkspace; %>
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Migrated Node.js/Express application preserving Takso user management and PhoenixChat real-time messaging.">
-    <meta property="og:title" content="Takso &amp; PhoenixChat">
-    <meta property="og:description" content="Migrated Node.js/Express application preserving Takso user management and PhoenixChat real-time messaging.">
+    <meta name="description" content="TaksoChat real-time team chat workspace with channels, threads, voice clips, reactions, and optional user accounts.">
+    <meta property="og:title" content="TaksoChat — Real-Time Workspace">
+    <meta property="og:description" content="Real-time team chat workspace with channels, threads, voice clips, reactions, and optional user accounts.">
     <meta name="author" content="">
 
-    <title><%= title || 'Takso & PhoenixChat' %></title>
+    <title><%= title || 'TaksoChat — Real-Time Workspace' %></title>
     <link rel="stylesheet" href="/css/phoenix.css">
     <link rel="stylesheet" href="/css/app.css">
   </head>
 
-  <body>
-    <div class="container">
-      <header class="header">
-        <nav role="navigation">
-          <ul class="nav nav-pills pull-right">
-            <li class="<%= currentPath === '/' ? 'active' : '' %>"><a href="/">Home</a></li>
-            <li class="<%= currentPath.startsWith('/users') ? 'active' : '' %>"><a href="/users">Users</a></li>
-            <li class="<%= currentPath.startsWith('/chat') ? 'active' : '' %>"><a href="/chat">Chat</a></li>
-            <li><a href="http://www.phoenixframework.org/docs" target="_blank" rel="noopener noreferrer">Get Started</a></li>
-          </ul>
-        </nav>
-        <a href="/"><span class="logo"></span></a>
+  <body class="<%= isWorkspace ? 'workspace-body' : 'site-body' %>">
+    <% if (isWorkspace) { %>
+      <header class="tc-topbar tc-topbar-workspace">
+        <div class="tc-topbar-inner">
+          <a href="/" class="tc-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span class="tc-brand-text">TaksoChat</span>
+          </a>
+
+          <nav class="tc-nav" role="navigation" aria-label="Main navigation">
+            <a href="/" class="tc-nav-link <%= currentPath === '/' ? 'active' : '' %>">Home</a>
+            <a href="/chat" class="tc-nav-link <%= currentPath.startsWith('/chat') ? 'active' : '' %>">Chat</a>
+            <a href="/users" class="tc-nav-link <%= currentPath.startsWith('/users') ? 'active' : '' %>">Users</a>
+          </nav>
+
+          <div class="tc-auth-controls">
+            <% if (authUser) { %>
+              <span class="tc-user-chip" title="Signed in as <%= authUser.name %>">
+                <span class="tc-verified-dot" aria-hidden="true">✓</span>
+                @<%= authUser.username %>
+              </span>
+              <form action="/logout" method="post" class="tc-inline-form">
+                <button type="submit" class="tc-btn-ghost">Sign Out</button>
+              </form>
+            <% } else { %>
+              <a href="/login?next=<%= encodeURIComponent(currentPath || '/chat') %>" class="tc-btn-primary-sm">Sign In</a>
+            <% } %>
+          </div>
+        </div>
       </header>
 
-      <p class="alert alert-info" role="alert"><%= flash.info || '' %></p>
-      <p class="alert alert-danger" role="alert"><%= flash.error || '' %></p>
+      <% if (flash && flash.info) { %>
+        <div class="tc-alert tc-alert-info tc-alert-workspace" role="alert"><%= flash.info %></div>
+      <% } %>
+      <% if (flash && flash.error) { %>
+        <div class="tc-alert tc-alert-danger tc-alert-workspace" role="alert"><%= flash.error %></div>
+      <% } %>
 
-      <main role="main">
+      <main role="main" class="workspace-main">
+    <% } else { %>
+      <header class="tc-topbar">
+        <div class="tc-topbar-inner tc-topbar-constrained">
+          <a href="/" class="tc-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span class="tc-brand-text">TaksoChat</span>
+          </a>
+
+          <nav class="tc-nav" role="navigation" aria-label="Main navigation">
+            <a href="/" class="tc-nav-link <%= currentPath === '/' ? 'active' : '' %>">Home</a>
+            <a href="/chat" class="tc-nav-link <%= currentPath.startsWith('/chat') ? 'active' : '' %>">Chat</a>
+            <a href="/users" class="tc-nav-link <%= currentPath.startsWith('/users') ? 'active' : '' %>">Users</a>
+          </nav>
+
+          <div class="tc-auth-controls">
+            <% if (authUser) { %>
+              <span class="tc-user-chip" title="Signed in as <%= authUser.name %>">
+                <span class="tc-verified-dot" aria-hidden="true">✓</span>
+                @<%= authUser.username %>
+              </span>
+              <form action="/logout" method="post" class="tc-inline-form">
+                <button type="submit" class="tc-btn-ghost">Sign Out</button>
+              </form>
+            <% } else { %>
+              <a href="/login" class="tc-btn-primary-sm">Sign In</a>
+            <% } %>
+          </div>
+        </div>
+      </header>
+
+      <div class="container tc-page-container">
+        <% if (flash && flash.info) { %>
+          <div class="tc-alert tc-alert-info" role="alert"><%= flash.info %></div>
+        <% } %>
+        <% if (flash && flash.error) { %>
+          <div class="tc-alert tc-alert-danger" role="alert"><%= flash.error %></div>
+        <% } %>
+
+        <main role="main">
+    <% } %>

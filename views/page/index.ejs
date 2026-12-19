@@ -1,44 +1,98 @@
 <%- include('../partials/header') %>
 
-<div class="jumbotron">
-  <h2>Welcome to Phoenix!</h2>
-  <p class="lead">A productive web framework that<br />does not compromise speed and maintainability.</p>
-  <p>
-    <a class="btn btn-primary" href="/users">Manage Users (Takso)</a>
-    <a class="btn btn-default" href="/chat">Open Chat (PhoenixChat)</a>
-  </p>
-</div>
-
-<div class="row marketing">
-  <div class="col-lg-6">
-    <h4>Resources</h4>
-    <ul>
-      <li>
-        <a href="http://phoenixframework.org/docs/overview" target="_blank" rel="noopener noreferrer">Guides</a>
-      </li>
-      <li>
-        <a href="https://hexdocs.pm/phoenix" target="_blank" rel="noopener noreferrer">Docs</a>
-      </li>
-      <li>
-        <a href="https://github.com/phoenixframework/phoenix" target="_blank" rel="noopener noreferrer">Source</a>
-      </li>
-    </ul>
+<section class="home-hero">
+  <div class="home-hero-content">
+    <p class="home-eyebrow">Real-time team workspace</p>
+    <h1>Channels, threads, and voice clips in one fast room.</h1>
+    <p class="home-lead">
+      Jump straight into a conversation as a guest or sign in with your account to get a verified badge and manage your messages across sessions.
+    </p>
+    <div class="home-cta-row">
+      <a class="btn tc-btn-primary btn-lg" href="/chat">Open Chat Workspace</a>
+      <% if (authUser) { %>
+        <a class="btn tc-btn-secondary btn-lg" href="/users">Manage Users</a>
+      <% } else { %>
+        <a class="btn tc-btn-secondary btn-lg" href="/login">Sign In</a>
+        <a class="btn tc-btn-subtle btn-lg" href="/users">Manage Users</a>
+      <% } %>
+    </div>
   </div>
+</section>
 
-  <div class="col-lg-6">
-    <h4>Help</h4>
-    <ul>
-      <li>
-        <a href="http://groups.google.com/group/phoenix-talk" target="_blank" rel="noopener noreferrer">Mailing list</a>
-      </li>
-      <li>
-        <a href="http://webchat.freenode.net/?channels=elixir-lang" target="_blank" rel="noopener noreferrer">#elixir-lang on freenode IRC</a>
-      </li>
-      <li>
-        <a href="https://twitter.com/elixirphoenix" target="_blank" rel="noopener noreferrer">@elixirphoenix</a>
-      </li>
-    </ul>
+<section class="home-section">
+  <div class="home-section-header">
+    <h2>Active Channels</h2>
+    <p>Pick a channel to jump straight into the live stream.</p>
   </div>
-</div>
+  <div class="channel-grid">
+    <% const summaries = Array.isArray(roomSummaries) ? roomSummaries : []; %>
+    <% if (summaries.length === 0) { %>
+      <a href="/chat?room=lobby" class="channel-card">
+        <div class="channel-card-top">
+          <span class="channel-card-name">#lobby</span>
+          <span class="channel-card-count">Join</span>
+        </div>
+        <p class="channel-card-meta">Start the conversation</p>
+      </a>
+    <% } else { %>
+      <% for (const ch of summaries) { %>
+        <a href="/chat?room=<%= encodeURIComponent(ch.name) %>" class="channel-card">
+          <div class="channel-card-top">
+            <span class="channel-card-name">#<%= ch.name %></span>
+            <span class="channel-card-count"><%= ch.messageCount %> <%= ch.messageCount === 1 ? 'msg' : 'msgs' %></span>
+          </div>
+          <p class="channel-card-meta">
+            <%= ch.messageCount > 0 ? 'Active channel — click to open' : 'Ready for your first message' %>
+          </p>
+        </a>
+      <% } %>
+    <% } %>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="home-section-header">
+    <h2>Built for everyday conversations</h2>
+    <p>Everything stays saved locally in SQLite and syncs instantaneously over Socket.io.</p>
+  </div>
+  <div class="feature-grid">
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="9" x2="20" y2="9"></line>
+          <line x1="4" y1="15" x2="20" y2="15"></line>
+          <line x1="10" y1="3" x2="8" y2="21"></line>
+          <line x1="16" y1="3" x2="14" y2="21"></line>
+        </svg>
+      </div>
+      <h3>Channels, Threads &amp; Unread Badges</h3>
+      <p>Organize discussions into rooms with live unread counters, pinned messages, instant search, and side-panel threaded replies.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </div>
+      <h3>Voice Clips, Images &amp; Code</h3>
+      <p>Record voice notes right in the browser, share validated image uploads or links, and post formatted code blocks with one-click copy.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+      </div>
+      <h3>Optional Accounts &amp; Message Control</h3>
+      <p>Sign in with any account from Users for verified identity, or chat as a guest. Edit and delete your own messages in real time with exports anytime.</p>
+    </article>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

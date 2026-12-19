@@ -37,6 +37,20 @@ function hashPassword(password: string): string {
   return `${salt}:${derived}`;
 }
 
+function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(':');
+  if (parts.length !== 2) return false;
+  const [salt, hexHash] = parts;
+  if (!salt || !hexHash || !/^[0-9a-f]+$/i.test(hexHash)) return false;
+  try {
+    const expected = Buffer.from(hexHash, 'hex');
+    const derived = crypto.scryptSync(password, salt, expected.length);
+    return expected.length === derived.length && crypto.timingSafeEqual(expected, derived);
+  } catch {
+    return false;
+  }
+}
+
 function mapRow(row: UserRow): User {
   return {
     id: row.id,
@@ -53,6 +67,10 @@ const selectAllStmt = db.prepare<[], UserRow>(
 
 const selectByIdStmt = db.prepare<[number], UserRow>(
   'SELECT id, name, username, password_hash, inserted_at, updated_at FROM users WHERE id = ?'
+);
+
+const selectByUsernameStmt = db.prepare<[string], UserRow>(
+  'SELECT id, name, username, password_hash, inserted_at, updated_at FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1'
 );
 
 const insertStmt = db.prepare<[string, string, string]>(
@@ -110,6 +128,22 @@ export const UserRepo = {
     return row ? mapRow(row) : undefined;
   },
 
+  findByUsername(username: string): User | undefined {
+    const trimmed = username.trim().slice(0, 120);
+    if (!trimmed) return undefined;
+    const row = selectByUsernameStmt.get(trimmed);
+    return row ? mapRow(row) : undefined;
+  },
+
+  verifyCredentials(username: string, password: string): User | null {
+    const cleanUser = username.trim().slice(0, 120);
+    const cleanPass = password.trim().slice(0, 200);
+    if (!cleanUser || !cleanPass) return null;
+    const row = selectByUsernameStmt.get(cleanUser);
+    if (!row) return null;
+    return verifyPassword(cleanPass, row.password_hash) ? mapRow(row) : null;
+  },
+
   insert(input: UserInput): { ok: true; user: User } | { ok: false; changeset: UserChangeset } {
     const changeset = buildChangeset(input, 'insert');
     if (!changeset.valid) {
@@ -118,6 +152,11 @@ export const UserRepo = {
 
     const name = (input.name ?? '').trim().slice(0, 120);
     const username = (input.username ?? '').trim().slice(0, 120);
+    if (selectByUsernameStmt.get(username)) {
+      changeset.errors.username = 'has already been taken';
+      changeset.valid = false;
+      return { ok: false, changeset };
+    }
     const passwordHash = hashPassword((input.password ?? '').trim().slice(0, 200));
 
     const info = insertStmt.run(name, username, passwordHash);
@@ -139,6 +178,12 @@ export const UserRepo = {
 
     const name = (input.name ?? '').trim().slice(0, 120);
     const username = (input.username ?? '').trim().slice(0, 120);
+    const conflict = selectByUsernameStmt.get(username);
+    if (conflict && conflict.id !== existing.id) {
+      changeset.errors.username = 'has already been taken';
+      changeset.valid = false;
+      return { ok: false, changeset };
+    }
     const rawPassword = (input.password ?? '').trim().slice(0, 200);
 
     if (rawPassword) {

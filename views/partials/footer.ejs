@@ -1,4 +1,7 @@
+<% const isWorkspace = typeof fullWorkspace !== 'undefined' && fullWorkspace; %>
       </main>
-    </div> <!-- /container -->
+    <% if (!isWorkspace) { %>
+      </div> <!-- /container -->
+    <% } %>
   </body>
 </html>

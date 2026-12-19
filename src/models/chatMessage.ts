@@ -1,10 +1,11 @@
+import crypto from 'node:crypto';
 import { db } from '../db/database.js';
 
 export const DEFAULT_ROOM = 'lobby';
 export const ALLOWED_EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '🚀'] as const;
 const ALLOWED_EMOJI_SET = new Set<string>(ALLOWED_EMOJIS);
 
-export type ChatMessageType = 'text' | 'code' | 'image';
+export type ChatMessageType = 'text' | 'code' | 'image' | 'audio';
 
 export interface ReactionSummary {
   emoji: string;
@@ -16,18 +17,39 @@ export interface ChatMessage {
   id: number;
   room: string;
   user: string;
+  isVerified: boolean;
+  ownerTag: string | null;
   body: string;
   messageType: ChatMessageType;
   codeLang: string | null;
   imageUrl: string | null;
+  audioUrl: string | null;
+  audioDuration: number | null;
   isPinned: boolean;
   pinnedBy: string | null;
   pinnedAt: string | null;
+  editedAt: string | null;
   replyCount: number;
   lastReplyAt: string | null;
   reactions: ReactionSummary[];
   timestamp: string;
   createdAt: string;
+}
+
+export interface RoomSummary {
+  name: string;
+  latestMessageId: number;
+  messageCount: number;
+}
+
+export interface MessageOwnership {
+  id: number;
+  room: string;
+  messageType: ChatMessageType;
+  authorId: number | null;
+  guestOwnerId: string | null;
+  imageUrl: string | null;
+  audioUrl: string | null;
 }
 
 export interface ThreadReply {
@@ -44,15 +66,37 @@ interface ChatMessageRow {
   id: number;
   room: string;
   user: string;
+  author_id: number | null;
+  guest_owner_id: string | null;
   body: string;
   message_type: string;
   code_lang: string | null;
   image_url: string | null;
+  audio_url: string | null;
+  audio_duration: number | null;
   is_pinned: number;
   pinned_by: string | null;
   pinned_at: string | null;
+  edited_at: string | null;
   timestamp: string;
   created_at: string;
+}
+
+export function computeOwnerTag(
+  authorId: number | null | undefined,
+  guestOwnerId: string | null | undefined
+): string | null {
+  if (typeof authorId === 'number' && Number.isInteger(authorId) && authorId > 0) {
+    return crypto.createHash('sha256').update(`user:${authorId}`).digest('hex').slice(0, 16);
+  }
+  if (typeof guestOwnerId === 'string' && guestOwnerId.trim()) {
+    return crypto
+      .createHash('sha256')
+      .update(`guest:${guestOwnerId.trim()}`)
+      .digest('hex')
+      .slice(0, 16);
+  }
+  return null;
 }
 
 interface ReactionRow {
@@ -109,6 +153,21 @@ export function sanitizeImageUrl(raw: unknown): string | null {
   return null;
 }
 
+export function sanitizeAudioUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 256) return null;
+  if (/^\/uploads\/chat\/audio\/[a-z0-9-]+\.(webm|ogg|m4a|mp3|wav)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+export function normalizeAudioDuration(raw: unknown): number | null {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) return null;
+  return Math.round(Math.min(600, raw) * 10) / 10;
+}
+
 function normalizeCodeLang(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const cleaned = raw
@@ -120,7 +179,7 @@ function normalizeCodeLang(raw: unknown): string | null {
 }
 
 function normalizeMessageType(raw: unknown): ChatMessageType {
-  if (raw === 'code' || raw === 'image') return raw;
+  if (raw === 'code' || raw === 'image' || raw === 'audio') return raw;
   return 'text';
 }
 
@@ -133,34 +192,48 @@ const listRoomsStmt = db.prepare<[], { name: string }>(
    ORDER BY name ASC`
 );
 
-const insertStmt = db.prepare<[string, string, string, string, string | null, string | null, string]>(
-  `INSERT INTO chat_messages (room, user, body, message_type, code_lang, image_url, timestamp)
-   VALUES (?, ?, ?, ?, ?, ?, ?)`
+const insertStmt = db.prepare<
+  [
+    string,
+    string,
+    number | null,
+    string | null,
+    string,
+    string,
+    string | null,
+    string | null,
+    string | null,
+    number | null,
+    string,
+  ]
+>(
+  `INSERT INTO chat_messages (room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, timestamp)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 );
 
 const selectByIdStmt = db.prepare<[number], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM chat_messages
    WHERE id = ?`
 );
 
 const selectAllStmt = db.prepare<[], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM chat_messages
    ORDER BY id ASC`
 );
 
 const selectAllByRoomStmt = db.prepare<[string], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM chat_messages
    WHERE room = ?
    ORDER BY id ASC`
 );
 
 const recentByRoomStmt = db.prepare<[string, number], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM (
-     SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+     SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
      FROM chat_messages
      WHERE room = ?
      ORDER BY id DESC
@@ -170,7 +243,7 @@ const recentByRoomStmt = db.prepare<[string, number], ChatMessageRow>(
 );
 
 const pinnedByRoomStmt = db.prepare<[string, number], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM chat_messages
    WHERE room = ? AND is_pinned = 1
    ORDER BY pinned_at DESC, id DESC
@@ -183,10 +256,35 @@ const updatePinStmt = db.prepare<[number, string | null, string | null, number]>
    WHERE id = ?`
 );
 
-const searchAllStmt = db.prepare<[string, string, string, number], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+const updateBodyStmt = db.prepare<[string, string, number]>(
+  `UPDATE chat_messages
+   SET body = ?, edited_at = ?
+   WHERE id = ?`
+);
+
+const deleteMessageStmt = db.prepare<[number]>('DELETE FROM chat_messages WHERE id = ?');
+
+const roomSummariesStmt = db.prepare<
+  [],
+  { name: string; latest_message_id: number; message_count: number }
+>(
+  `SELECT r.name AS name,
+          COALESCE(MAX(m.id), 0) AS latest_message_id,
+          COUNT(m.id) AS message_count
    FROM (
-     SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+     SELECT name FROM chat_rooms
+     UNION
+     SELECT DISTINCT room AS name FROM chat_messages
+   ) r
+   LEFT JOIN chat_messages m ON m.room = r.name
+   GROUP BY r.name
+   ORDER BY r.name ASC`
+);
+
+const searchAllStmt = db.prepare<[string, string, string, number], ChatMessageRow>(
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
+   FROM (
+     SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
      FROM chat_messages
      WHERE LOWER(body) LIKE LOWER(?) ESCAPE '\\'
         OR LOWER(user) LIKE LOWER(?) ESCAPE '\\'
@@ -198,9 +296,9 @@ const searchAllStmt = db.prepare<[string, string, string, number], ChatMessageRo
 );
 
 const searchByRoomStmt = db.prepare<[string, string, string, string, number], ChatMessageRow>(
-  `SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+  `SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
    FROM (
-     SELECT id, room, user, body, message_type, code_lang, image_url, is_pinned, pinned_by, pinned_at, timestamp, created_at
+     SELECT id, room, user, author_id, guest_owner_id, body, message_type, code_lang, image_url, audio_url, audio_duration, is_pinned, pinned_by, pinned_at, edited_at, timestamp, created_at
      FROM chat_messages
      WHERE room = ?
        AND (LOWER(body) LIKE LOWER(?) ESCAPE '\\'
@@ -341,13 +439,18 @@ function mapRows(rows: ChatMessageRow[]): ChatMessage[] {
       id: row.id,
       room: row.room,
       user: row.user,
+      isVerified: row.author_id !== null,
+      ownerTag: computeOwnerTag(row.author_id, row.guest_owner_id),
       body: row.body,
       messageType: normalizeMessageType(row.message_type),
       codeLang: row.code_lang,
       imageUrl: row.image_url,
+      audioUrl: row.audio_url ?? null,
+      audioDuration: typeof row.audio_duration === 'number' ? row.audio_duration : null,
       isPinned: Boolean(row.is_pinned),
       pinnedBy: row.pinned_by ?? null,
       pinnedAt: row.pinned_at ?? null,
+      editedAt: row.edited_at ?? null,
       replyCount: thread?.replyCount ?? 0,
       lastReplyAt: thread?.lastReplyAt ?? null,
       reactions: reactionsMap.get(row.id) ?? [],
@@ -359,11 +462,15 @@ function mapRows(rows: ChatMessageRow[]): ChatMessage[] {
 
 export interface CreateMessageInput {
   user: string;
+  authorId?: number | null;
+  guestOwnerId?: string | null;
   body: string;
   room?: string;
   messageType?: ChatMessageType;
   codeLang?: string | null;
   imageUrl?: string | null;
+  audioUrl?: string | null;
+  audioDuration?: number | null;
 }
 
 export const ChatMessageRepo = {
@@ -382,9 +489,36 @@ export const ChatMessageRepo = {
     });
   },
 
+  roomSummaries(): RoomSummary[] {
+    const rows = roomSummariesStmt.all().map((row) => ({
+      name: row.name,
+      latestMessageId: Number(row.latest_message_id) || 0,
+      messageCount: Number(row.message_count) || 0,
+    }));
+    return rows.sort((a, b) => {
+      if (a.name === DEFAULT_ROOM) return -1;
+      if (b.name === DEFAULT_ROOM) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  },
+
   getById(id: number): ChatMessage | undefined {
     const row = selectByIdStmt.get(id);
     return row ? mapRows([row])[0] : undefined;
+  },
+
+  getOwnership(id: number): MessageOwnership | undefined {
+    const row = selectByIdStmt.get(id);
+    if (!row) return undefined;
+    return {
+      id: row.id,
+      room: row.room,
+      messageType: normalizeMessageType(row.message_type),
+      authorId: row.author_id ?? null,
+      guestOwnerId: row.guest_owner_id ?? null,
+      imageUrl: row.image_url ?? null,
+      audioUrl: row.audio_url ?? null,
+    };
   },
 
   all(room?: string): ChatMessage[] {
@@ -424,9 +558,20 @@ export const ChatMessageRepo = {
   create(input: CreateMessageInput): ChatMessage {
     const cleanRoom = this.ensureRoom(input.room);
     const cleanUser = input.user.trim().slice(0, 64) || 'Guest';
+    const cleanAuthorId =
+      typeof input.authorId === 'number' && Number.isInteger(input.authorId) && input.authorId > 0
+        ? input.authorId
+        : null;
+    const cleanGuestOwnerId =
+      cleanAuthorId === null && typeof input.guestOwnerId === 'string' && input.guestOwnerId.trim()
+        ? input.guestOwnerId.trim().slice(0, 128)
+        : null;
     const messageType = normalizeMessageType(input.messageType);
     const cleanLang = messageType === 'code' ? normalizeCodeLang(input.codeLang) || 'plaintext' : null;
     const cleanImageUrl = messageType === 'image' ? sanitizeImageUrl(input.imageUrl) : null;
+    const cleanAudioUrl = messageType === 'audio' ? sanitizeAudioUrl(input.audioUrl) : null;
+    const cleanAudioDuration =
+      messageType === 'audio' ? normalizeAudioDuration(input.audioDuration) : null;
     const maxLen = messageType === 'code' ? 8000 : 2000;
     const cleanBody =
       messageType === 'code'
@@ -437,10 +582,14 @@ export const ChatMessageRepo = {
     const info = insertStmt.run(
       cleanRoom,
       cleanUser,
+      cleanAuthorId,
+      cleanGuestOwnerId,
       cleanBody,
       messageType,
       cleanLang,
       cleanImageUrl,
+      cleanAudioUrl,
+      cleanAudioDuration,
       timestamp
     );
 
@@ -448,19 +597,51 @@ export const ChatMessageRepo = {
       id: Number(info.lastInsertRowid),
       room: cleanRoom,
       user: cleanUser,
+      isVerified: cleanAuthorId !== null,
+      ownerTag: computeOwnerTag(cleanAuthorId, cleanGuestOwnerId),
       body: cleanBody,
       messageType,
       codeLang: cleanLang,
       imageUrl: cleanImageUrl,
+      audioUrl: cleanAudioUrl,
+      audioDuration: cleanAudioDuration,
       isPinned: false,
       pinnedBy: null,
       pinnedAt: null,
+      editedAt: null,
       replyCount: 0,
       lastReplyAt: null,
       reactions: [],
       timestamp,
       createdAt: new Date().toISOString(),
     };
+  },
+
+  editMessage(messageId: number, rawBody: string): ChatMessage | null {
+    const runEdit = db.transaction((id: number, inputBody: string): ChatMessage | null => {
+      const existing = selectByIdStmt.get(id);
+      if (!existing) return null;
+      const msgType = normalizeMessageType(existing.message_type);
+      const maxLen = msgType === 'code' ? 8000 : 2000;
+      const cleanBody =
+        msgType === 'code'
+          ? inputBody.replace(/\r\n/g, '\n').slice(0, maxLen)
+          : inputBody.trim().slice(0, maxLen);
+      if ((msgType === 'text' || msgType === 'code') && !cleanBody.trim()) {
+        return null;
+      }
+      updateBodyStmt.run(cleanBody, new Date().toISOString(), id);
+      const updated = selectByIdStmt.get(id);
+      return updated ? mapRows([updated])[0] : null;
+    });
+    return runEdit(messageId, rawBody);
+  },
+
+  deleteMessage(messageId: number): MessageOwnership | null {
+    const existing = this.getOwnership(messageId);
+    if (!existing) return null;
+    const info = deleteMessageStmt.run(messageId);
+    return info.changes > 0 ? existing : null;
   },
 
   getThreadReplies(parentId: number, limit = 200): ThreadReply[] {
