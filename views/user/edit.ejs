@@ -1,9 +1,15 @@
 <%- include('../partials/header') %>
 
-<h2>Edit user</h2>
+<section class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <div class="tc-profile-avatar tc-profile-avatar-sm" aria-hidden="true"><%= (user.name || user.username || 'U').trim().charAt(0).toUpperCase() %></div>
+      <h1>Edit user account</h1>
+      <p class="auth-subtitle">Update details for <strong>@<%= user.username %></strong>. Leave password blank to keep it unchanged.</p>
+    </div>
 
-<%- include('form', { changeset, action: `/users/${user.id}` }) %>
-
-<span><a href="/users">Back</a></span>
+    <%- include('form', { changeset, action: `/users/${user.id}` }) %>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

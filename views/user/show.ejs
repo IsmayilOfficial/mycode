@@ -1,27 +1,50 @@
 <%- include('../partials/header') %>
 
-<h2>Show user</h2>
+<section class="auth-shell">
+  <div class="auth-card tc-profile-card">
+    <div class="tc-profile-header">
+      <div class="tc-profile-avatar" aria-hidden="true"><%= (user.name || user.username || 'U').trim().charAt(0).toUpperCase() %></div>
+      <h1><%= user.name %></h1>
+      <p class="tc-handle-chip tc-profile-handle">@<%= user.username %></p>
+    </div>
 
-<ul>
+    <dl class="tc-detail-list">
+      <div class="tc-detail-row">
+        <dt>Full Name</dt>
+        <dd><%= user.name %></dd>
+      </div>
+      <div class="tc-detail-row">
+        <dt>Username</dt>
+        <dd>@<%= user.username %></dd>
+      </div>
+      <div class="tc-detail-row">
+        <dt>Password</dt>
+        <dd>
+          <span class="tc-security-pill">
+            <svg class="tc-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Protected (scrypt hash)</span>
+          </span>
+        </dd>
+      </div>
+    </dl>
 
-  <li>
-    <strong>Name:</strong>
-    <%= user.name %>
-  </li>
+    <div class="tc-card-actions">
+      <a href="/users/<%= user.id %>/edit" class="btn tc-btn-primary">Edit User</a>
+      <a href="/users" class="btn tc-btn-secondary">Back to Users</a>
+    </div>
 
-  <li>
-    <strong>Username:</strong>
-    <%= user.username %>
-  </li>
-
-  <li>
-    <strong>Password:</strong>
-    ••••••••
-  </li>
-
-</ul>
-
-<span><a href="/users/<%= user.id %>/edit">Edit</a></span>
-<span><a href="/users">Back</a></span>
+    <div class="tc-profile-footer">
+      <form action="/users/<%= user.id %>/delete" method="post" class="tc-inline-form">
+        <button type="submit" class="btn btn-xs tc-btn-danger-outline">Delete Account</button>
+      </form>
+      <% if (!authUser) { %>
+        <a href="/login" class="tc-text-link">Sign in with this account</a>
+      <% } %>
+    </div>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

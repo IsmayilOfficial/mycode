@@ -517,7 +517,7 @@
 
     var pinBtn = li.querySelector('.pin-toggle-btn');
     if (pinBtn) {
-      pinBtn.className = isPinned ? 'btn btn-warning btn-xs pin-toggle-btn' : 'btn btn-default btn-xs pin-toggle-btn';
+      pinBtn.className = isPinned ? 'btn btn-warning btn-xs pin-toggle-btn btn-with-icon' : 'btn btn-default btn-xs pin-toggle-btn btn-with-icon';
       pinBtn.setAttribute('aria-pressed', isPinned ? 'true' : 'false');
       pinBtn.setAttribute('title', isPinned ? 'Unpin message' : 'Pin message');
       var labelSpan = pinBtn.querySelector('.pin-btn-label');
@@ -540,7 +540,7 @@
     if (label) {
       label.textContent = formatReplyLabel(replyCount);
     }
-    btn.className = replyCount > 0 ? 'btn btn-info btn-xs thread-reply-btn' : 'btn btn-default btn-xs thread-reply-btn';
+    btn.className = replyCount > 0 ? 'btn btn-info btn-xs thread-reply-btn btn-with-icon' : 'btn btn-default btn-xs thread-reply-btn btn-with-icon';
   }
 
   function renderThreadParent(msg) {
@@ -927,16 +927,44 @@
     var actionGroup = document.createElement('div');
     actionGroup.className = 'msg-action-group';
 
+    function createSvgIcon(kind) {
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('class', 'tc-icon');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '12');
+      svg.setAttribute('height', '12');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+
+      if (kind === 'pin') {
+        var line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', '12');
+        line.setAttribute('y1', '17');
+        line.setAttribute('x2', '12');
+        line.setAttribute('y2', '22');
+        svg.appendChild(line);
+        var path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', 'M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z');
+        svg.appendChild(path);
+      } else {
+        var bubble = document.createElementNS(ns, 'path');
+        bubble.setAttribute('d', 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z');
+        svg.appendChild(bubble);
+      }
+      return svg;
+    }
+
     var pinBtn = document.createElement('button');
     pinBtn.type = 'button';
-    pinBtn.className = msg.isPinned ? 'btn btn-warning btn-xs pin-toggle-btn' : 'btn btn-default btn-xs pin-toggle-btn';
+    pinBtn.className = msg.isPinned ? 'btn btn-warning btn-xs pin-toggle-btn btn-with-icon' : 'btn btn-default btn-xs pin-toggle-btn btn-with-icon';
     pinBtn.setAttribute('aria-pressed', msg.isPinned ? 'true' : 'false');
     pinBtn.setAttribute('title', msg.isPinned ? 'Unpin message' : 'Pin message');
-    var pinIcon = document.createElement('span');
-    pinIcon.className = 'glyphicon glyphicon-pushpin';
-    pinIcon.setAttribute('aria-hidden', 'true');
-    pinBtn.appendChild(pinIcon);
-    pinBtn.appendChild(document.createTextNode(' '));
+    pinBtn.appendChild(createSvgIcon('pin'));
     var pinLabel = document.createElement('span');
     pinLabel.className = 'pin-btn-label';
     pinLabel.textContent = msg.isPinned ? 'Unpin' : 'Pin';
@@ -951,13 +979,9 @@
     var replyCount = typeof msg.replyCount === 'number' ? msg.replyCount : 0;
     var replyBtn = document.createElement('button');
     replyBtn.type = 'button';
-    replyBtn.className = replyCount > 0 ? 'btn btn-info btn-xs thread-reply-btn' : 'btn btn-default btn-xs thread-reply-btn';
+    replyBtn.className = replyCount > 0 ? 'btn btn-info btn-xs thread-reply-btn btn-with-icon' : 'btn btn-default btn-xs thread-reply-btn btn-with-icon';
     replyBtn.setAttribute('title', 'Open thread replies');
-    var replyIcon = document.createElement('span');
-    replyIcon.className = 'glyphicon glyphicon-comment';
-    replyIcon.setAttribute('aria-hidden', 'true');
-    replyBtn.appendChild(replyIcon);
-    replyBtn.appendChild(document.createTextNode(' '));
+    replyBtn.appendChild(createSvgIcon('reply'));
     var replyLabel = document.createElement('span');
     replyLabel.className = 'thread-btn-label';
     replyLabel.textContent = formatReplyLabel(replyCount);

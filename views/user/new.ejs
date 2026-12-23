@@ -1,9 +1,22 @@
 <%- include('../partials/header') %>
 
-<h2>New user</h2>
+<section class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <div class="brand-mark auth-brand-mark" aria-hidden="true">
+        <svg class="tc-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="23" y1="11" x2="17" y2="11"></line>
+        </svg>
+      </div>
+      <h1>Create user account</h1>
+      <p class="auth-subtitle">Accounts unlock a verified chat badge and cross-session message editing.</p>
+    </div>
 
-<%- include('form', { changeset, action: '/users' }) %>
-
-<span><a href="/users">Back</a></span>
+    <%- include('form', { changeset, action: '/users' }) %>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

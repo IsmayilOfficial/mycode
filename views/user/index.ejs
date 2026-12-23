@@ -1,43 +1,88 @@
 <%- include('../partials/header') %>
 
-<h2>Listing users</h2>
+<section class="tc-page-section">
+  <div class="tc-page-header">
+    <div>
+      <div class="tc-page-title-row">
+        <h1>Users</h1>
+        <span class="tc-count-badge"><%= users.length %></span>
+      </div>
+      <p class="tc-page-subtitle">Manage accounts for optional verified sign-in across TaksoChat.</p>
+    </div>
 
-<table class="table">
-  <thead>
-    <tr>
-      <th>Name</th>
-      <th>Username</th>
-      <th>Password</th>
+    <a href="/users/new" class="btn tc-btn-primary btn-with-icon">
+      <svg class="tc-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>New User</span>
+    </a>
+  </div>
 
-      <th></th>
-    </tr>
-  </thead>
-  <tbody>
-<% if (users.length === 0) { %>
-    <tr>
-      <td colspan="4" class="text-muted">No users yet.</td>
-    </tr>
-<% } %>
-<% for (const user of users) { %>
-    <tr>
-      <td><%= user.name %></td>
-      <td><%= user.username %></td>
-      <td>••••••••</td>
-
-      <td class="text-right">
-        <span><a href="/users/<%= user.id %>" class="btn btn-default btn-xs">Show</a></span>
-        <span><a href="/users/<%= user.id %>/edit" class="btn btn-default btn-xs">Edit</a></span>
-        <span>
-          <form action="/users/<%= user.id %>/delete" method="post" style="display:inline; margin:0;">
-            <button type="submit" class="btn btn-danger btn-xs">Delete</button>
-          </form>
-        </span>
-      </td>
-    </tr>
-<% } %>
-  </tbody>
-</table>
-
-<span><a href="/users/new">New user</a></span>
+  <div class="tc-card tc-table-card">
+    <div class="tc-table-responsive">
+      <table class="tc-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Username</th>
+            <th>Security</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (users.length === 0) { %>
+            <tr>
+              <td colspan="4" class="tc-empty-cell">
+                <div class="tc-empty-state">
+                  <div class="tc-empty-icon" aria-hidden="true">
+                    <svg class="tc-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <line x1="20" y1="8" x2="20" y2="14"></line>
+                      <line x1="23" y1="11" x2="17" y2="11"></line>
+                    </svg>
+                  </div>
+                  <h3>No accounts yet</h3>
+                  <p>Create an account to sign in with a verified badge in chat.</p>
+                  <a href="/users/new" class="btn tc-btn-primary btn-sm">Create first user</a>
+                </div>
+              </td>
+            </tr>
+          <% } %>
+          <% for (const user of users) { %>
+            <tr>
+              <td>
+                <div class="tc-user-cell">
+                  <span class="tc-user-avatar" aria-hidden="true"><%= (user.name || user.username || 'U').trim().charAt(0).toUpperCase() %></span>
+                  <a href="/users/<%= user.id %>" class="tc-user-link"><%= user.name %></a>
+                </div>
+              </td>
+              <td>
+                <span class="tc-handle-chip">@<%= user.username %></span>
+              </td>
+              <td>
+                <span class="tc-security-pill" title="Password stored with salted scrypt hash">
+                  <svg class="tc-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  <span>Hashed</span>
+                </span>
+              </td>
+              <td class="text-right tc-actions-cell">
+                <a href="/users/<%= user.id %>" class="btn btn-default btn-xs">View</a>
+                <a href="/users/<%= user.id %>/edit" class="btn btn-default btn-xs">Edit</a>
+                <form action="/users/<%= user.id %>/delete" method="post" class="tc-inline-form">
+                  <button type="submit" class="btn btn-xs tc-btn-danger-outline">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

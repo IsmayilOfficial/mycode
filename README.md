@@ -123,7 +123,7 @@ A full-height three-pane workspace designed for fast team discussions:
 
 ![Users Management Directory](docs/media/users.png)
 
-Preserves the full Takso CRUD interface for creating, viewing, editing, and deleting user accounts. Passwords are stored strictly as salted `scrypt` hashes and masked in the directory table.
+Modernized Takso CRUD interface for creating, viewing, editing, and deleting user accounts, featuring initials avatars, `@username` handle chips, and salted `scrypt` **Hashed** security badges in a responsive card table.
 
 ---
 

@@ -1,35 +1,61 @@
-<form action="<%= action %>" method="post">
+<form action="<%= action %>" method="post" class="auth-form">
   <% if (changeset.action && !changeset.valid) { %>
-    <div class="alert alert-danger">
-      <p>Oops, something went wrong! Please check the errors below.</p>
+    <div class="tc-alert tc-alert-danger" role="alert">
+      Oops, something went wrong. Please check the highlighted fields below.
     </div>
   <% } %>
 
   <div class="form-group <%= changeset.errors.name ? 'has-error' : '' %>">
     <label for="user_name" class="control-label">Name</label>
-    <input type="text" id="user_name" name="user[name]" value="<%= changeset.data.name || '' %>" class="form-control">
+    <input
+      type="text"
+      id="user_name"
+      name="user[name]"
+      value="<%= changeset.data.name || '' %>"
+      placeholder="e.g. Maya Lin"
+      class="form-control tc-input"
+    >
     <% if (changeset.errors.name) { %>
-      <span class="help-block"><%= changeset.errors.name %></span>
+      <span class="help-block tc-field-error"><%= changeset.errors.name %></span>
     <% } %>
   </div>
 
   <div class="form-group <%= changeset.errors.username ? 'has-error' : '' %>">
     <label for="user_username" class="control-label">Username</label>
-    <input type="text" id="user_username" name="user[username]" value="<%= changeset.data.username || '' %>" class="form-control">
+    <input
+      type="text"
+      id="user_username"
+      name="user[username]"
+      value="<%= changeset.data.username || '' %>"
+      placeholder="e.g. maya"
+      class="form-control tc-input"
+      autocomplete="username"
+    >
     <% if (changeset.errors.username) { %>
-      <span class="help-block"><%= changeset.errors.username %></span>
+      <span class="help-block tc-field-error"><%= changeset.errors.username %></span>
     <% } %>
   </div>
 
   <div class="form-group <%= changeset.errors.password ? 'has-error' : '' %>">
     <label for="user_password" class="control-label">Password</label>
-    <input type="password" id="user_password" name="user[password]" value="" placeholder="<%= action === '/users' ? 'Enter password' : 'Leave blank to keep current password' %>" class="form-control" autocomplete="new-password">
+    <input
+      type="password"
+      id="user_password"
+      name="user[password]"
+      value=""
+      placeholder="<%= action === '/users' ? 'Enter a password' : 'Leave blank to keep current password' %>"
+      class="form-control tc-input"
+      autocomplete="new-password"
+    >
     <% if (changeset.errors.password) { %>
-      <span class="help-block"><%= changeset.errors.password %></span>
+      <span class="help-block tc-field-error"><%= changeset.errors.password %></span>
     <% } %>
   </div>
 
-  <div class="form-group">
-    <button type="submit" class="btn btn-primary">Submit</button>
+  <div class="tc-form-actions">
+    <button type="submit" class="btn tc-btn-primary">
+      <%= action === '/users' ? 'Create Account' : 'Save Changes' %>
+    </button>
+    <a href="/users" class="btn tc-btn-secondary">Cancel</a>
   </div>
 </form>
