@@ -1,7 +1,11 @@
 <% const isWorkspace = typeof fullWorkspace !== 'undefined' && fullWorkspace; %>
+<% const isUsersPage = typeof currentPath === 'string' && currentPath.startsWith('/users'); %>
       </main>
     <% if (!isWorkspace) { %>
-      </div> <!-- /container -->
+      </div>
+    <% } %>
+    <% if (isUsersPage) { %>
+      <script src="/js/users.js" defer></script>
     <% } %>
   </body>
 </html>

@@ -12,7 +12,7 @@ function parseId(raw: string | string[] | undefined): number | null {
 // GET /users
 router.get('/', (req: Request, res: Response) => {
   res.render('user/index', {
-    title: 'Hello Takso!',
+    title: 'Users — TaksoChat',
     users: UserRepo.all(),
   });
 });
@@ -20,7 +20,7 @@ router.get('/', (req: Request, res: Response) => {
 // GET /users/new
 router.get('/new', (req: Request, res: Response) => {
   res.render('user/new', {
-    title: 'Hello Takso!',
+    title: 'New User — TaksoChat',
     changeset: buildChangeset({}, null),
   });
 });
@@ -39,7 +39,7 @@ router.post('/', (req: Request, res: Response) => {
     res.redirect(`/users/${result.user.id}`);
   } else {
     res.status(422).render('user/new', {
-      title: 'Hello Takso!',
+      title: 'New User — TaksoChat',
       changeset: result.changeset,
     });
   }
@@ -54,7 +54,7 @@ router.get('/:id', (req: Request, res: Response) => {
     return res.redirect('/users');
   }
   res.render('user/show', {
-    title: 'Hello Takso!',
+    title: `${user.name} (@${user.username}) — TaksoChat`,
     user,
   });
 });
@@ -68,7 +68,7 @@ router.get('/:id/edit', (req: Request, res: Response) => {
     return res.redirect('/users');
   }
   res.render('user/edit', {
-    title: 'Hello Takso!',
+    title: `Edit ${user.name} — TaksoChat`,
     user,
     changeset: buildChangeset(user, null),
   });
@@ -95,7 +95,7 @@ function handleUpdate(req: Request, res: Response) {
     res.redirect(`/users/${result.user.id}`);
   } else {
     res.status(422).render('user/edit', {
-      title: 'Hello Takso!',
+      title: `Edit ${user.name} — TaksoChat`,
       user,
       changeset: result.changeset,
     });
