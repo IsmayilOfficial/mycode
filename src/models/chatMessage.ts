@@ -38,6 +38,7 @@ export interface ChatMessage {
 
 export interface RoomSummary {
   name: string;
+  description: string;
   latestMessageId: number;
   messageCount: number;
 }
@@ -185,6 +186,21 @@ function normalizeMessageType(raw: unknown): ChatMessageType {
 
 const insertRoomStmt = db.prepare<[string]>('INSERT OR IGNORE INTO chat_rooms (name) VALUES (?)');
 
+const selectRoomStmt = db.prepare<[string], { name: string; description: string }>(
+  'SELECT name, description FROM chat_rooms WHERE name = ? LIMIT 1'
+);
+
+const updateRoomDescStmt = db.prepare<[string, string]>(
+  'UPDATE chat_rooms SET description = ? WHERE name = ?'
+);
+
+const deleteRoomMessagesStmt = db.prepare<[string]>('DELETE FROM chat_messages WHERE room = ?');
+const deleteRoomStmt = db.prepare<[string]>('DELETE FROM chat_rooms WHERE name = ?');
+const selectRoomUploadsStmt = db.prepare<
+  [string],
+  { image_url: string | null; audio_url: string | null }
+>('SELECT image_url, audio_url FROM chat_messages WHERE room = ? AND (image_url IS NOT NULL OR audio_url IS NOT NULL)');
+
 const listRoomsStmt = db.prepare<[], { name: string }>(
   `SELECT name FROM chat_rooms
    UNION
@@ -266,9 +282,10 @@ const deleteMessageStmt = db.prepare<[number]>('DELETE FROM chat_messages WHERE 
 
 const roomSummariesStmt = db.prepare<
   [],
-  { name: string; latest_message_id: number; message_count: number }
+  { name: string; description: string; latest_message_id: number; message_count: number }
 >(
   `SELECT r.name AS name,
+          COALESCE(cr.description, '') AS description,
           COALESCE(MAX(m.id), 0) AS latest_message_id,
           COUNT(m.id) AS message_count
    FROM (
@@ -276,8 +293,9 @@ const roomSummariesStmt = db.prepare<
      UNION
      SELECT DISTINCT room AS name FROM chat_messages
    ) r
+   LEFT JOIN chat_rooms cr ON cr.name = r.name
    LEFT JOIN chat_messages m ON m.room = r.name
-   GROUP BY r.name
+   GROUP BY r.name, cr.description
    ORDER BY r.name ASC`
 );
 
@@ -492,6 +510,7 @@ export const ChatMessageRepo = {
   roomSummaries(): RoomSummary[] {
     const rows = roomSummariesStmt.all().map((row) => ({
       name: row.name,
+      description: row.description || '',
       latestMessageId: Number(row.latest_message_id) || 0,
       messageCount: Number(row.message_count) || 0,
     }));
@@ -500,6 +519,44 @@ export const ChatMessageRepo = {
       if (b.name === DEFAULT_ROOM) return 1;
       return a.name.localeCompare(b.name);
     });
+  },
+
+  getRoomDescription(room: string): string {
+    const cleanRoom = normalizeRoom(room);
+    const row = selectRoomStmt.get(cleanRoom);
+    return row?.description ?? '';
+  },
+
+  updateRoomDescription(room: string, rawDescription: string): { name: string; description: string } | null {
+    const cleanRoom = normalizeRoom(room);
+    const existing = selectRoomStmt.get(cleanRoom);
+    if (!existing) return null;
+    const cleanDescription = String(rawDescription ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160);
+    updateRoomDescStmt.run(cleanDescription, cleanRoom);
+    return { name: cleanRoom, description: cleanDescription };
+  },
+
+  deleteRoom(room: string): { deleted: boolean; imageUrls: string[]; audioUrls: string[] } {
+    const cleanRoom = normalizeRoom(room);
+    if (cleanRoom === DEFAULT_ROOM) {
+      return { deleted: false, imageUrls: [], audioUrls: [] };
+    }
+    const runDelete = db.transaction((target: string) => {
+      const uploads = selectRoomUploadsStmt.all(target);
+      const imageUrls = uploads.map((u) => u.image_url).filter((u): u is string => Boolean(u));
+      const audioUrls = uploads.map((u) => u.audio_url).filter((u): u is string => Boolean(u));
+      const msgRes = deleteRoomMessagesStmt.run(target);
+      const roomRes = deleteRoomStmt.run(target);
+      return {
+        deleted: roomRes.changes > 0 || msgRes.changes > 0,
+        imageUrls,
+        audioUrls,
+      };
+    });
+    return runDelete(cleanRoom);
   },
 
   getById(id: number): ChatMessage | undefined {

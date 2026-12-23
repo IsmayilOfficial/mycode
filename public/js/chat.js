@@ -16,8 +16,23 @@
   var typingIndicatorEl = document.getElementById('TypingIndicator');
   var messageActionErrorEl = document.getElementById('MessageActionError');
   var searchEl = document.getElementById('MessageSearch');
+  var searchScopeBtn = document.getElementById('SearchScopeBtn');
   var clearSearchBtn = document.getElementById('ClearSearchBtn');
   var searchStatusEl = document.getElementById('SearchStatus');
+  var roomDescriptionEl = document.getElementById('RoomDescriptionText');
+  var channelSettingsBtn = document.getElementById('ChannelSettingsBtn');
+  var channelModal = document.getElementById('ChannelSettingsModal');
+  var channelModalBackdrop = document.getElementById('ChannelSettingsBackdrop');
+  var closeChannelModalBtn = document.getElementById('CloseChannelModalBtn');
+  var channelModalNameEl = document.getElementById('ChannelModalName');
+  var channelDescForm = document.getElementById('ChannelDescForm');
+  var channelDescInput = document.getElementById('ChannelDescInput');
+  var channelSettingsStatusEl = document.getElementById('ChannelSettingsStatus');
+  var channelDeleteHintEl = document.getElementById('ChannelDeleteHint');
+  var deleteChannelToggleBtn = document.getElementById('DeleteChannelToggleBtn');
+  var deleteChannelConfirmBox = document.getElementById('DeleteChannelConfirmBox');
+  var deleteChannelConfirmBtn = document.getElementById('DeleteChannelConfirmBtn');
+  var deleteChannelCancelBtn = document.getElementById('DeleteChannelCancelBtn');
   var pinnedPanel = document.getElementById('PinnedPanel');
   var pinnedCountEl = document.getElementById('PinnedCount');
   var togglePinnedBtn = document.getElementById('TogglePinnedBtn');
@@ -91,11 +106,14 @@
   var pendingDeleteId = null;
   var pendingQueue = [];
   var activeQuery = '';
+  var searchScope = 'room';
   var searchTimer = null;
   var searchSeq = 0;
   var isTyping = false;
   var typingTimer = null;
   var actionErrorTimer = null;
+  var roomDescriptions = Object.create(null);
+  var pendingJumpMessageId = null;
 
   var mediaRecorder = null;
   var mediaStream = null;
@@ -173,6 +191,9 @@
           if (!summary || typeof summary.name !== 'string') return;
           var rName = summary.name;
           var latestId = typeof summary.latestMessageId === 'number' ? summary.latestMessageId : 0;
+          if (typeof summary.description === 'string') {
+            roomDescriptions[rName] = summary.description;
+          }
           names.push(rName);
 
           if (rName === currentRoom) {
@@ -185,6 +206,7 @@
           }
         });
         saveLastSeen();
+        updateRoomDescriptionUi(roomDescriptions[currentRoom] || '');
         if (names.length > 0 && availableRooms.length === 0) {
           renderRooms(names);
         } else {
@@ -1138,6 +1160,17 @@
       return;
     }
     searchStatusEl.classList.remove('hidden');
+    if (searchScope === 'all') {
+      searchStatusEl.textContent =
+        'Found ' +
+        count +
+        ' matching message' +
+        (count === 1 ? '' : 's') +
+        ' across all channels for "' +
+        activeQuery +
+        '" — click a result to jump there';
+      return;
+    }
     searchStatusEl.textContent =
       'Showing ' +
       count +
@@ -1152,25 +1185,139 @@
       '"';
   }
 
+  function updateRoomDescriptionUi(desc) {
+    if (!roomDescriptionEl) return;
+    var clean = typeof desc === 'string' ? desc.trim() : '';
+    roomDescriptionEl.textContent = clean;
+    roomDescriptionEl.classList.toggle('hidden', !clean);
+  }
+
+  function syncSearchScopeUi() {
+    if (searchScopeBtn) {
+      var isAll = searchScope === 'all';
+      searchScopeBtn.setAttribute('data-scope', searchScope);
+      searchScopeBtn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+      searchScopeBtn.classList.toggle('is-active', isAll);
+      searchScopeBtn.textContent = isAll ? 'All rooms' : 'This room';
+    }
+    if (searchEl) {
+      searchEl.setAttribute(
+        'placeholder',
+        searchScope === 'all'
+          ? 'Search all channels...'
+          : 'Filter messages in #' + currentRoom + '...'
+      );
+    }
+  }
+
+  function renderGlobalSearchResults(results) {
+    messageListEl.innerHTML = '';
+    if (!Array.isArray(results) || results.length === 0) {
+      var emptyLi = document.createElement('li');
+      emptyLi.className = 'search-empty-state';
+      emptyLi.textContent = 'No messages match "' + activeQuery + '" across any channel.';
+      messageListEl.appendChild(emptyLi);
+      return;
+    }
+    results.forEach(function (msg) {
+      var li = document.createElement('li');
+      li.className = 'global-search-item';
+      li.setAttribute('tabindex', '0');
+      li.setAttribute('role', 'button');
+
+      var top = document.createElement('div');
+      top.className = 'global-search-top';
+
+      var roomBadge = document.createElement('span');
+      roomBadge.className = 'global-search-room';
+      roomBadge.textContent = '#' + (msg.room || 'lobby');
+
+      var userSpan = document.createElement('strong');
+      userSpan.className = 'global-search-user';
+      userSpan.textContent = msg.user || 'Guest';
+
+      var timeSpan = document.createElement('span');
+      timeSpan.className = 'global-search-time';
+      timeSpan.textContent = msg.timestamp || '';
+
+      top.appendChild(roomBadge);
+      top.appendChild(userSpan);
+      top.appendChild(timeSpan);
+      li.appendChild(top);
+
+      var body = document.createElement('p');
+      body.className = 'global-search-body';
+      body.textContent = msg.body || (msg.messageType === 'audio' ? 'Voice clip' : msg.messageType === 'image' ? 'Image attachment' : '');
+      li.appendChild(body);
+
+      function jumpToResult() {
+        var targetRoom = msg.room || 'lobby';
+        pendingJumpMessageId = typeof msg.id === 'number' ? msg.id : null;
+        searchScope = 'room';
+        syncSearchScopeUi();
+        if (targetRoom === currentRoom) {
+          activeQuery = '';
+          if (searchEl) searchEl.value = '';
+          updateSearchStatus(0);
+          renderFilteredList(roomMessages);
+          highlightMessageById(pendingJumpMessageId);
+          pendingJumpMessageId = null;
+        } else {
+          switchRoom(targetRoom);
+        }
+      }
+
+      li.addEventListener('click', jumpToResult);
+      li.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          jumpToResult();
+        }
+      });
+      messageListEl.appendChild(li);
+    });
+  }
+
+  function highlightMessageById(msgId) {
+    if (!msgId) return;
+    var el = messageListEl.querySelector('[data-message-id="' + String(msgId) + '"]');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('message-flash-highlight');
+    setTimeout(function () {
+      el.classList.remove('message-flash-highlight');
+    }, 2200);
+  }
+
   function applyLocalFilter(query) {
     activeQuery = (query || '').trim();
+    if (searchScope === 'all' && activeQuery) {
+      if (searchStatusEl) {
+        searchStatusEl.classList.remove('hidden');
+        searchStatusEl.textContent =
+          'Searching across all channels for "' + activeQuery + '"...';
+      }
+      return;
+    }
     var filtered = activeQuery ? roomMessages.filter(matchesActiveQuery) : roomMessages;
     renderFilteredList(filtered);
     updateSearchStatus(filtered.length);
   }
 
-  function updateRoomUi(room) {
+  function updateRoomUi(room, description) {
     currentRoom = room;
     unreadCounts[room] = 0;
+    if (typeof description === 'string') {
+      roomDescriptions[room] = description;
+    }
     if (currentRoomEl) currentRoomEl.textContent = room;
     if (messagesRoomHeadingEl) messagesRoomHeadingEl.textContent = room;
+    updateRoomDescriptionUi(roomDescriptions[room] || '');
     if (joinRoomHiddenEl) joinRoomHiddenEl.value = room;
     if (inputEl) {
       inputEl.setAttribute('placeholder', 'Message #' + room + ' (press Enter to send, or use ```lang code```)');
     }
-    if (searchEl) {
-      searchEl.setAttribute('placeholder', 'Filter messages in #' + room + '...');
-    }
+    syncSearchScopeUi();
     if (exportJsonBtn) {
       exportJsonBtn.setAttribute('href', '/api/chat/export?format=json&room=' + encodeURIComponent(room));
       exportJsonBtn.setAttribute('download', 'chat-messages-' + room + '.json');
@@ -1248,14 +1395,20 @@
   }
 
   function runSearch(query) {
-    applyLocalFilter(query);
-    if (!activeQuery) return;
+    activeQuery = (query || '').trim();
+    if (!activeQuery) {
+      renderFilteredList(roomMessages);
+      updateSearchStatus(0);
+      return;
+    }
+    if (searchScope !== 'all') {
+      applyLocalFilter(query);
+    }
     var requestSeq = ++searchSeq;
     var url =
       '/api/chat/messages?q=' +
       encodeURIComponent(activeQuery) +
-      '&room=' +
-      encodeURIComponent(currentRoom);
+      (searchScope === 'all' ? '' : '&room=' + encodeURIComponent(currentRoom));
 
     fetch(url, { headers: { Accept: 'application/json' } })
       .then(function (res) {
@@ -1265,6 +1418,11 @@
       .then(function (data) {
         if (requestSeq !== searchSeq || !activeQuery) return;
         var list = Array.isArray(data.messages) ? data.messages : [];
+        if (searchScope === 'all') {
+          renderGlobalSearchResults(list);
+          updateSearchStatus(list.length);
+          return;
+        }
         list.forEach(upsertRoomMessage);
         var filtered = roomMessages.filter(matchesActiveQuery);
         renderFilteredList(filtered);
@@ -1291,6 +1449,7 @@
     list.forEach(function (entry) {
       var li = document.createElement('li');
       li.className = 'presence-item';
+      li.setAttribute('title', 'Click to mention @' + entry.user);
 
       var dot = document.createElement('span');
       dot.className = 'online-dot';
@@ -1318,6 +1477,13 @@
       wrap.appendChild(timeSpan);
 
       li.appendChild(wrap);
+      li.addEventListener('click', function () {
+        if (!inputEl) return;
+        var mention = '@' + entry.user + ' ';
+        var currentVal = inputEl.value;
+        inputEl.value = currentVal && !/\s$/.test(currentVal) ? currentVal + ' ' + mention : currentVal + mention;
+        inputEl.focus();
+      });
       userListEl.appendChild(li);
     });
   }
@@ -1366,11 +1532,30 @@
       username = payload.user.trim();
       userEl.textContent = username;
     }
-    updateRoomUi(payload.room);
+    updateRoomUi(payload.room, typeof payload.description === 'string' ? payload.description : undefined);
   });
 
   socket.on('rooms:state', function (rooms) {
     renderRooms(rooms);
+  });
+
+  socket.on('room:updated', function (payload) {
+    if (!payload || typeof payload.name !== 'string') return;
+    roomDescriptions[payload.name] = typeof payload.description === 'string' ? payload.description : '';
+    if (payload.name === currentRoom) {
+      updateRoomDescriptionUi(roomDescriptions[payload.name]);
+    }
+  });
+
+  socket.on('room:deleted', function (payload) {
+    if (!payload || typeof payload.room !== 'string') return;
+    delete roomDescriptions[payload.room];
+    delete unreadCounts[payload.room];
+    availableRooms = availableRooms.filter(function (r) { return r !== payload.room; });
+    renderRooms(availableRooms);
+    if (payload.room === currentRoom) {
+      closeChannelModal();
+    }
   });
 
   socket.on('room:activity', function (payload) {
@@ -1410,7 +1595,12 @@
     if (activeQuery) {
       updateSearchStatus(renderedIds.size);
     }
-    scrollFeedToBottom();
+    if (pendingJumpMessageId !== null) {
+      highlightMessageById(pendingJumpMessageId);
+      pendingJumpMessageId = null;
+    } else {
+      scrollFeedToBottom();
+    }
   });
 
   socket.on('chat:message', function (message) {
@@ -2092,10 +2282,149 @@
     clearSearchBtn.addEventListener('click', function () {
       if (searchTimer) clearTimeout(searchTimer);
       searchEl.value = '';
-      applyLocalFilter('');
+      activeQuery = '';
+      renderFilteredList(roomMessages);
+      updateSearchStatus(0);
       searchEl.focus();
     });
   }
 
+  if (searchScopeBtn) {
+    searchScopeBtn.addEventListener('click', function () {
+      searchScope = searchScope === 'all' ? 'room' : 'all';
+      syncSearchScopeUi();
+      if (searchEl && searchEl.value.trim()) {
+        if (searchTimer) clearTimeout(searchTimer);
+        if (searchScope === 'all') {
+          runSearch(searchEl.value);
+        } else {
+          applyLocalFilter(searchEl.value);
+        }
+      }
+    });
+  }
+
+  function resetChannelDeleteConfirm() {
+    if (deleteChannelConfirmBox) deleteChannelConfirmBox.classList.add('hidden');
+    if (deleteChannelToggleBtn) {
+      deleteChannelToggleBtn.classList.remove('hidden');
+      deleteChannelToggleBtn.disabled = currentRoom === 'lobby';
+    }
+  }
+
+  function openChannelModal() {
+    if (!channelModal) return;
+    if (channelModalNameEl) channelModalNameEl.textContent = '#' + currentRoom;
+    if (channelDescInput) channelDescInput.value = roomDescriptions[currentRoom] || '';
+    if (channelSettingsStatusEl) {
+      channelSettingsStatusEl.textContent = '';
+      channelSettingsStatusEl.className = 'channel-settings-status';
+    }
+    if (channelDeleteHintEl) {
+      channelDeleteHintEl.textContent =
+        currentRoom === 'lobby'
+          ? 'The default #lobby channel cannot be deleted.'
+          : 'Permanently remove #' + currentRoom + ' and all of its messages.';
+    }
+    resetChannelDeleteConfirm();
+    channelModal.classList.remove('hidden');
+    if (channelDescInput) channelDescInput.focus();
+  }
+
+  function closeChannelModal() {
+    if (!channelModal) return;
+    channelModal.classList.add('hidden');
+    resetChannelDeleteConfirm();
+  }
+
+  if (channelSettingsBtn) {
+    channelSettingsBtn.addEventListener('click', openChannelModal);
+  }
+  if (closeChannelModalBtn) {
+    closeChannelModalBtn.addEventListener('click', closeChannelModal);
+  }
+  if (channelModalBackdrop) {
+    channelModalBackdrop.addEventListener('click', closeChannelModal);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && channelModal && !channelModal.classList.contains('hidden')) {
+      closeChannelModal();
+    }
+  });
+
+  if (channelDescForm && channelDescInput) {
+    channelDescForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nextDesc = channelDescInput.value.trim().slice(0, 160);
+      if (channelSettingsStatusEl) {
+        channelSettingsStatusEl.textContent = 'Saving...';
+        channelSettingsStatusEl.className = 'channel-settings-status';
+      }
+      fetch('/api/chat/rooms/' + encodeURIComponent(currentRoom), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ description: nextDesc }),
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || 'Could not update channel.');
+            return data;
+          });
+        })
+        .then(function (updated) {
+          roomDescriptions[updated.name] = updated.description || '';
+          updateRoomDescriptionUi(roomDescriptions[updated.name]);
+          if (channelSettingsStatusEl) {
+            channelSettingsStatusEl.textContent = 'Saved.';
+            channelSettingsStatusEl.className = 'channel-settings-status is-success';
+          }
+        })
+        .catch(function (err) {
+          if (channelSettingsStatusEl) {
+            channelSettingsStatusEl.textContent = err.message || 'Unable to save.';
+            channelSettingsStatusEl.className = 'channel-settings-status is-error';
+          }
+        });
+    });
+  }
+
+  if (deleteChannelToggleBtn && deleteChannelConfirmBox) {
+    deleteChannelToggleBtn.addEventListener('click', function () {
+      if (currentRoom === 'lobby') return;
+      deleteChannelToggleBtn.classList.add('hidden');
+      deleteChannelConfirmBox.classList.remove('hidden');
+    });
+  }
+  if (deleteChannelCancelBtn) {
+    deleteChannelCancelBtn.addEventListener('click', resetChannelDeleteConfirm);
+  }
+  if (deleteChannelConfirmBtn) {
+    deleteChannelConfirmBtn.addEventListener('click', function () {
+      if (currentRoom === 'lobby') return;
+      var targetRoom = currentRoom;
+      fetch('/api/chat/rooms/' + encodeURIComponent(targetRoom), {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || 'Could not delete channel.');
+            return data;
+          });
+        })
+        .then(function () {
+          closeChannelModal();
+        })
+        .catch(function (err) {
+          resetChannelDeleteConfirm();
+          if (channelSettingsStatusEl) {
+            channelSettingsStatusEl.textContent = err.message || 'Unable to delete.';
+            channelSettingsStatusEl.className = 'channel-settings-status is-error';
+          }
+        });
+    });
+  }
+
+  syncSearchScopeUi();
   hydrateUnreadSummaries();
 })();

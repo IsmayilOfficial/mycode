@@ -45,6 +45,21 @@ router.post('/', (req: Request, res: Response) => {
   }
 });
 
+// GET /users/:id/details
+router.get('/:id/details', (req: Request, res: Response) => {
+  const id = parseId(req.params.id);
+  const user = id !== null ? UserRepo.get(id) : undefined;
+  if (!user) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+  const details = UserRepo.getDetails(user);
+  const authUser = res.locals.authUser as { id: number } | null | undefined;
+  return res.json({
+    ...details,
+    isCurrentUser: Boolean(authUser && authUser.id === user.id),
+  });
+});
+
 // GET /users/:id
 router.get('/:id', (req: Request, res: Response) => {
   const id = parseId(req.params.id);

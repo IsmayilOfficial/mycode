@@ -1,7 +1,7 @@
 <form action="<%= action %>" method="post" class="space-y-4">
   <% if (changeset.action && !changeset.valid) { %>
-    <div class="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900" role="alert">
-      <svg class="mt-0.5 shrink-0 text-red-600" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <div class="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" role="alert">
+      <svg class="mt-0.5 shrink-0 text-red-600 dark:text-red-400" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10"></circle>
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -11,17 +11,17 @@
   <% } %>
 
   <div class="space-y-1.5">
-    <label for="user_name" class="block text-sm font-medium text-slate-800">Full name</label>
+    <label for="user_name" class="block text-sm font-medium text-slate-800 dark:text-slate-200">Full name</label>
     <input
       type="text"
       id="user_name"
       name="user[name]"
       value="<%= changeset.data.name || '' %>"
       placeholder="e.g. Maya Lin"
-      class="h-10 w-full rounded-lg border <%= changeset.errors.name ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20' %> px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2"
+      class="h-10 w-full rounded-lg border <%= changeset.errors.name ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/60 dark:bg-red-500/10' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:focus:border-blue-400' %> px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 dark:text-white dark:placeholder:text-slate-500"
     >
     <% if (changeset.errors.name) { %>
-      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
         <svg class="shrink-0" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
@@ -33,7 +33,7 @@
   </div>
 
   <div class="space-y-1.5">
-    <label for="user_username" class="block text-sm font-medium text-slate-800">Username</label>
+    <label for="user_username" class="block text-sm font-medium text-slate-800 dark:text-slate-200">Username</label>
     <div class="relative">
       <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-400" aria-hidden="true">@</span>
       <input
@@ -43,11 +43,11 @@
         value="<%= changeset.data.username || '' %>"
         placeholder="maya"
         autocomplete="username"
-        class="h-10 w-full rounded-lg border <%= changeset.errors.username ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20' %> pl-8 pr-3.5 text-sm font-mono text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2"
+        class="h-10 w-full rounded-lg border <%= changeset.errors.username ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/60 dark:bg-red-500/10' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:focus:border-blue-400' %> pl-8 pr-3.5 text-sm font-mono text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 dark:text-white dark:placeholder:text-slate-500"
       >
     </div>
     <% if (changeset.errors.username) { %>
-      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
         <svg class="shrink-0" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
@@ -59,7 +59,7 @@
   </div>
 
   <div class="space-y-1.5">
-    <label for="user_password" class="block text-sm font-medium text-slate-800">Password</label>
+    <label for="user_password" class="block text-sm font-medium text-slate-800 dark:text-slate-200">Password</label>
     <div class="relative">
       <input
         type="password"
@@ -68,14 +68,15 @@
         value=""
         placeholder="<%= action === '/users' ? 'Enter a password' : 'Leave blank to keep current password' %>"
         autocomplete="new-password"
-        class="h-10 w-full rounded-lg border <%= changeset.errors.password ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20' %> pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2"
+        class="h-10 w-full rounded-lg border <%= changeset.errors.password ? 'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/60 dark:bg-red-500/10' : 'border-slate-300 bg-white focus:border-blue-500 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:focus:border-blue-400' %> pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 dark:text-white dark:placeholder:text-slate-500"
       >
       <button
         type="button"
         data-password-toggle
+        data-password-target="user_password"
         aria-label="Show password"
         aria-pressed="false"
-        class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer tw-focus-ring"
+        class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer tw-focus-ring dark:hover:bg-slate-700 dark:hover:text-slate-200"
       >
         <svg data-eye-open viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -88,7 +89,7 @@
       </button>
     </div>
     <% if (changeset.errors.password) { %>
-      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <p class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
         <svg class="shrink-0" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
@@ -97,7 +98,7 @@
         <span><%= changeset.errors.password %></span>
       </p>
     <% } else { %>
-      <p class="text-xs text-slate-500">Stored securely using a per-user salted scrypt hash.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Stored securely using a per-user salted scrypt hash.</p>
     <% } %>
   </div>
 
@@ -110,7 +111,7 @@
     </button>
     <a
       href="<%= action === '/users' ? '/users' : action %>"
-      class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 tw-focus-ring"
+      class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 tw-focus-ring dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
     >Cancel</a>
   </div>
 </form>

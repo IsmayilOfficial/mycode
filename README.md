@@ -14,6 +14,7 @@
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/socketio/socketio-original.svg" alt="Socket.io" title="Socket.io" width="46" height="46" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" alt="SQLite" title="SQLite (better-sqlite3)" width="46" height="46" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" alt="HTML5" title="HTML5" width="46" height="46" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind CSS" title="Tailwind CSS v4" width="46" height="46" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" alt="CSS3" title="CSS3" width="46" height="46" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bootstrap/bootstrap-original.svg" alt="Bootstrap" title="Bootstrap 3" width="46" height="46" />
 </p>
@@ -21,14 +22,15 @@
 | Icon | Language / Tool | Role in TaksoChat |
 | --- | --- | --- |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="20" height="20" alt="TypeScript" /> | **TypeScript** | Backend server (`src/server.ts`), database setup, models, and Express routes |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" width="20" height="20" alt="JavaScript" /> | **JavaScript** | Browser client (`public/js/chat.js`) for live sockets, audio recording, search, and safe DOM rendering |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" width="20" height="20" alt="JavaScript" /> | **JavaScript** | Browser client scripts (`chat.js`, `users.js`, `theme.js`) for live sockets, audio recording, modals, and theme switching |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="20" height="20" alt="Node.js" /> | **Node.js** | Runtime powering the HTTP server, `crypto` (`scrypt` password hashing), and file validation |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg" width="20" height="20" alt="Express" /> | **Express 5** | Routing, sessions (`express-session`), REST API endpoints, and raw media upload handlers |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/socketio/socketio-original.svg" width="20" height="20" alt="Socket.io" /> | **Socket.io 4** | Real-time messaging, presence, typing indicators, reactions, pins, threads, edits/deletes, and unread channel activity |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="20" height="20" alt="SQLite" /> | **SQLite (`better-sqlite3`)** | WAL-mode relational database storing users, rooms, messages, reactions, and threaded replies |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/socketio/socketio-original.svg" width="20" height="20" alt="Socket.io" /> | **Socket.io 4** | Real-time messaging, presence, typing indicators, reactions, pins, threads, channel updates, and unread activity |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg" width="20" height="20" alt="SQLite" /> | **SQLite (`better-sqlite3`)** | WAL-mode relational database storing users, rooms, descriptions, messages, reactions, and threaded replies |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" width="20" height="20" alt="HTML5" /> | **HTML5 & EJS** | Server-rendered templates (`views/**/*.ejs`), native `<audio>` playback, and `MediaRecorder` voice capture |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" width="20" height="20" alt="CSS3" /> | **CSS3** | Split-pane slate/indigo workspace design system (`public/css/app.css`) with mobile responsiveness |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bootstrap/bootstrap-original.svg" width="20" height="20" alt="Bootstrap" /> | **Bootstrap 3** | Base grid, form, and button utilities (`public/css/phoenix.css`) shared with the `/users` CRUD screens |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" width="20" height="20" alt="Tailwind CSS" /> | **Tailwind CSS v4** | Utility-first design system with dark mode (`src/styles/users.css`) powering Home, Login, 404, and Users pages |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" width="20" height="20" alt="CSS3" /> | **CSS3** | Split-pane workspace layout and dark theme overrides (`public/css/app.css`) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bootstrap/bootstrap-original.svg" width="20" height="20" alt="Bootstrap" /> | **Bootstrap 3** | Base grid and button utilities (`public/css/phoenix.css`) used inside the `/chat` workspace |
 
 > **Migration note:** This application was migrated from an Elixir/Phoenix starter repo to Node.js/Express while preserving the original Takso user management routes and PhoenixChat concepts.
 
@@ -72,10 +74,10 @@ What this walkthrough shows:
 
 ![TaksoChat Home Page](docs/media/home.png)
 
-Replaces the legacy starter page with a focused **TaksoChat** landing view:
-- **Top navigation bar** linking to Home, Chat, and Users, plus live sign-in status (`✓ @maya` + Sign Out, or a Sign In button when browsing as a guest).
-- **Active Channels grid** pulling live message counts straight from SQLite so users can jump straight into any room.
-- **Feature highlights** summarizing channels/threads, rich media, and optional accounts.
+Built with Tailwind CSS v4 (`Plus Jakarta Sans` + `JetBrains Mono`) and persistent dark mode:
+- **Top navigation bar** with crisp SVG icons, theme toggle (`localStorage`), and live sign-in status (`✓ @maya` + Sign Out, or Sign In when browsing as a guest).
+- **Active Channels grid** pulling live message counts and channel descriptions straight from SQLite so users can jump into any room.
+- **Feature highlights** summarizing channels, cross-channel search, voice/image/code composers, and optional accounts.
 
 ---
 
@@ -84,9 +86,9 @@ Replaces the legacy starter page with a focused **TaksoChat** landing view:
 ![TaksoChat Sign-In Page](docs/media/login.png)
 
 Users can chat immediately as guests **or** optionally sign in with any account created under `/users`:
+- Clean Tailwind v4 card with a show/hide password toggle and persistent dark mode support.
 - Verifies passwords in constant time using `crypto.scryptSync` + `crypto.timingSafeEqual`.
-- Regenerates the session on sign-in and prevents open redirects by validating the `next` path.
-- Includes a **Continue as Guest** shortcut and a link to create an account.
+- Regenerates the session on sign-in and validates the `next` redirect target.
 
 ---
 
@@ -95,18 +97,27 @@ Users can chat immediately as guests **or** optionally sign in with any account 
 ![TaksoChat Split-Pane Chat Workspace](docs/media/chat-workspace.png)
 
 A full-height three-pane workspace designed for fast team discussions:
-- **Left dark slate sidebar:** Channel list with live red **unread message badges** (shown here as `2` on `#general`), inline form to create or join custom channels, real-time **Online** presence list with green dots and verified account checkmarks, and an identity footer.
-- **Center message stream:** Compact header with active-channel search and **JSON / CSV / All** exports, collapsible **Pinned Messages** banner with Jump/Unpin actions, avatar-based message cards displaying verified badges, dark formatted **code blocks** with Copy buttons, playable inline **voice clip** `<audio>` players, 6-emoji reaction bar, and **Edit / Delete** controls visible only on your own messages.
+- **Left dark slate sidebar:** Channel list with live red **unread message badges**, inline custom channel creation, clickable **Online** presence items (click any member to `@mention` them), and identity footer.
+- **Center message stream:** Channel header displaying persisted **channel descriptions** and a **gear settings modal** (edit description or delete custom channels with inline confirmation), scope-switchable search (**This room** / **All rooms**), **JSON / CSV / All** exports, collapsible **Pinned Messages**, syntax-labeled code blocks, playable inline **voice clip** `<audio>` players, 6-emoji reactions, and owner-only **Edit / Delete** buttons.
 - **Right thread drawer:** Opens per message to keep side discussions organized with persisted replies and live reply counts.
 
 ---
 
-### Real-Time Search Filter & Inline Editing
+### Dark Mode Workspace & Live Typing Indicator
 
-![Real-Time Search and Inline Edit](docs/media/chat-search-edit.png)
+![TaksoChat Dark Mode Workspace](docs/media/chat-dark.png)
 
-- Typing in the header search bar filters messages immediately on the client and also queries `/api/chat/messages` in SQLite for older history. A status bar shows the active match count (e.g., `Showing 2 of 5 messages in #lobby for "Split-pane"`). Press **Escape** or click **Clear** to reset.
-- Clicking **Edit** swaps your message body into an inline editor with **Save** and **Cancel** buttons, verified server-side against your signed-in account or guest session before updating all connected clients.
+- A persistent **light/dark theme toggle** in the shared top bar switches all pages (`/`, `/login`, `/users`, `/chat`, and `404`) instantly without page reload flashes via `localStorage`.
+- Live **typing indicators** with animated activity dots appear directly above the sticky composer when teammates type in the active room.
+
+---
+
+### Cross-Channel Search & Jump-to-Message
+
+![Cross-Channel Search across All Rooms](docs/media/chat-search-edit.png)
+
+- Toggle between **This room** and **All rooms** in the chat header to search persisted SQLite history across every channel at once (`GET /api/chat/messages`).
+- Matching cards display the source `#room`, author, timestamp, and message snippet — clicking any result jumps directly to that channel and briefly highlights the matching message.
 
 ---
 
@@ -114,16 +125,17 @@ A full-height three-pane workspace designed for fast team discussions:
 
 ![Voice Clip Recorder and Multi-User Reactions](docs/media/chat-voice-composer.png)
 
-- The **Record Voice Clip** popover sits neatly above the sticky message composer with **Start Recording**, **Stop**, **Discard**, live duration timer (max 2:00), audio preview playback, and optional label.
-- Above the composer, the pinned message highlights aggregated multi-user emoji reactions (`👍 2`, `🎉 1`, `🚀 1`) synced in real time via Socket.io and stored in SQLite.
+- The **Record Voice Clip** popover sits above the sticky message composer with **Start Recording**, **Stop**, **Discard**, live duration timer (max 2:00), audio preview playback, and optional label.
 
 ---
 
-### User Management Directory (`/users`)
+### User Management Directory & Profile Activity Modal (`/users`)
 
 ![Users Management Directory](docs/media/users.png)
 
-Modernized Takso CRUD interface for creating, viewing, editing, and deleting user accounts, featuring initials avatars, `@username` handle chips, and salted `scrypt` **Hashed** security badges in a responsive card table.
+![User Detail and Activity Log Modal](docs/media/users-modal.png)
+
+Modernized Tailwind CSS v4 directory with live search/sort (`Newest`, `Name`, `Oldest`), clean SVG icons, and an interactive **User Detail & Activity Modal** (`GET /users/:id/details`) showing stats, account metadata, and filterable activity logs across `Messages`, `Replies`, `Reactions`, and `Account` events.
 
 ---
 
@@ -158,23 +170,28 @@ On viewports `768px` and narrower, the split-pane workspace stacks vertically—
 ├── docs/media/            # README screenshots, GIF previews, and MP4 walkthroughs
 ├── public/
 │   ├── css/
-│   │   ├── app.css        # Modern TaksoChat workspace & home page styles
-│   │   └── phoenix.css    # Base Bootstrap 3.3.5 styles
-│   ├── js/chat.js         # Socket.io client, voice recorder, unread tracking, safe DOM UI
-│   └── uploads/chat/      # Runtime storage for validated image & audio uploads
+│   │   ├── app.css            # Chat workspace styles, modal & dark theme overrides
+│   │   ├── phoenix.css        # Base Bootstrap 3.3.5 styles
+│   │   └── users-tailwind.css # Compiled Tailwind CSS v4 bundle (Home, Login, 404, Users)
+│   ├── js/
+│   │   ├── chat.js            # Socket.io client, voice recorder, global search, channel modal
+│   │   ├── theme.js           # Shared light/dark toggle and password visibility controller
+│   │   └── users.js           # Users directory search/sort, inline delete & detail modal
+│   └── uploads/chat/          # Runtime storage for validated image & audio uploads
 ├── src/
-│   ├── db/database.ts     # SQLite connection (WAL mode), schema & migrations
+│   ├── db/database.ts         # SQLite connection (WAL mode), schema & migrations
 │   ├── models/
-│   │   ├── chatMessage.ts # Rooms, messages, reactions, pins, threads, ownership
-│   │   └── user.ts        # User CRUD & scrypt password hashing/verification
-│   ├── routes/users.ts    # /users CRUD routes
-│   └── server.ts          # Express 5 + session + Socket.io server entry point
+│   │   ├── chatMessage.ts     # Rooms, descriptions, messages, reactions, pins, threads
+│   │   └── user.ts            # User CRUD, activity log queries & scrypt hashing
+│   ├── routes/users.ts        # /users CRUD & JSON detail endpoints
+│   ├── styles/users.css       # Tailwind CSS v4 input source
+│   └── server.ts              # Express 5 + session + Socket.io server entry point
 └── views/
-    ├── auth/login.ejs     # Optional sign-in page
-    ├── chat/index.ejs     # Split-pane chat workspace
-    ├── page/              # Home page & 404 view
-    ├── partials/          # Shared topbar header & footer
-    └── user/              # User directory & CRUD forms
+    ├── auth/login.ejs         # Optional sign-in page (Tailwind CSS v4)
+    ├── chat/index.ejs         # Split-pane chat workspace & channel settings modal
+    ├── page/                  # Home page & 404 view (Tailwind CSS v4)
+    ├── partials/              # Shared topbar header, theme init script & footer
+    └── user/                  # User directory, detail modal & CRUD forms (Tailwind CSS v4)
 ```
 
 ---
@@ -185,14 +202,16 @@ On viewports `768px` and narrower, the split-pane workspace stacks vertically—
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/` | Home page with live active channel counts |
+| `GET` | `/` | Home page with live active channel descriptions & counts |
 | `GET` / `POST` | `/login` | Optional sign-in using existing `/users` accounts |
 | `POST` | `/logout` | Destroy current session and return to `/chat` |
 | `GET` | `/chat` | Split-pane real-time chat workspace |
 | `GET` | `/users`, `/users/new`, `/users/:id`, `/users/:id/edit` | User account CRUD pages |
-| `GET` | `/api/chat/rooms` | List all persisted chat rooms |
-| `GET` | `/api/chat/rooms/summary` | Latest message ID and count per room (powers unread badges) |
-| `GET` | `/api/chat/messages?q=...&room=...` | Search persisted messages in SQLite |
+| `GET` | `/users/:id/details` | JSON profile summary & activity log feed for the user modal |
+| `GET` | `/api/chat/rooms` | List all persisted chat rooms and descriptions |
+| `GET` | `/api/chat/rooms/summary` | Latest message ID, description & count per room (unread badges) |
+| `PATCH` / `DELETE` | `/api/chat/rooms/:room` | Update channel description or delete custom channel (`#lobby` protected) |
+| `GET` | `/api/chat/messages?q=...&room=...` | Search persisted messages in SQLite (single room or all rooms) |
 | `GET` | `/api/chat/pinned?room=...` | List pinned messages in a room |
 | `GET` | `/api/chat/messages/:id/thread` | Fetch a message and its threaded replies |
 | `POST` | `/api/chat/images` | Upload validated image (magic-byte check, max 2 MB) |
@@ -210,6 +229,7 @@ On viewports `768px` and narrower, the split-pane workspace stacks vertically—
 | Client → Server | `thread:open` / `thread:reply` | Load thread history or post a threaded reply |
 | Client → Server | `typing:start` / `typing:stop` | Broadcast live typing status |
 | Server → Client | `room:joined` / `rooms:state` / `room:activity` | Room switch ack, channel list, and global unread activity |
+| Server → Client | `room:updated` / `room:deleted` | Real-time channel description edits and channel deletion sync |
 | Server → Client | `chat:history` / `chat:message` | Initial room messages and new live messages |
 | Server → Client | `message:updated` / `message:deleted` | Real-time edit and deletion sync |
 | Server → Client | `reaction:updated` / `pin:updated` | Updated reactions and pinned drawer state |

@@ -1,6 +1,11 @@
 @import "tailwindcss";
+@custom-variant dark (&:is(.dark, .dark *));
+
+@source "../../views/page";
+@source "../../views/auth";
 @source "../../views/user";
-@source "../../views/partials/header.ejs";
+@source "../../views/partials";
+@source "../../public/js/theme.js";
 @source "../../public/js/users.js";
 
 @theme {
@@ -13,6 +18,11 @@
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -20,11 +30,15 @@
     color: #0f172a;
     font-family: var(--font-sans);
   }
+
+  html.dark body {
+    background-color: #0b1120;
+    color: #f1f5f9;
+  }
 }
 
-/* Smooth focus visibility across interactive controls */
 @layer components {
   .tw-focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/35 focus-visible:ring-offset-1;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/35 focus-visible:ring-offset-1 dark:focus-visible:ring-blue-400/45 dark:focus-visible:ring-offset-slate-900;
   }
 }

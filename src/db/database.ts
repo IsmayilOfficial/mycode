@@ -131,8 +131,25 @@ if (!colSet.has('edited_at')) {
 db.exec('CREATE INDEX IF NOT EXISTS idx_chat_messages_room_id ON chat_messages (room, id);');
 db.exec('CREATE INDEX IF NOT EXISTS idx_chat_messages_room_pinned ON chat_messages (room, is_pinned, id);');
 
-// Seed default channels
-const seedRoomStmt = db.prepare('INSERT OR IGNORE INTO chat_rooms (name) VALUES (?)');
-for (const defaultRoom of ['lobby', 'general', 'random', 'support']) {
-  seedRoomStmt.run(defaultRoom);
+// Migrate pre-existing chat_rooms table columns if missing
+const roomColumns = db.prepare('PRAGMA table_info(chat_rooms)').all() as Array<{ name: string }>;
+const roomColSet = new Set(roomColumns.map((c) => c.name));
+if (!roomColSet.has('description')) {
+  db.exec("ALTER TABLE chat_rooms ADD COLUMN description TEXT NOT NULL DEFAULT '';");
+}
+
+// Seed default channels and initial descriptions when empty
+const seedRoomStmt = db.prepare('INSERT OR IGNORE INTO chat_rooms (name, description) VALUES (?, ?)');
+const seedRoomDescStmt = db.prepare(
+  "UPDATE chat_rooms SET description = ? WHERE name = ? AND TRIM(description) = ''"
+);
+const defaultRooms: Array<[string, string]> = [
+  ['lobby', 'Welcome room for quick updates, introductions, and workspace announcements.'],
+  ['general', 'Everyday team discussions, project check-ins, and shared notes.'],
+  ['random', 'Casual chat, music links, interesting finds, and off-topic breaks.'],
+  ['support', 'Questions, troubleshooting help, and bug reports for the workspace.'],
+];
+for (const [roomName, description] of defaultRooms) {
+  seedRoomStmt.run(roomName, description);
+  seedRoomDescStmt.run(description, roomName);
 }

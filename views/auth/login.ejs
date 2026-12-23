@@ -1,61 +1,104 @@
 <%- include('../partials/header') %>
 
-<section class="auth-shell">
-  <div class="auth-card">
-    <div class="auth-card-header">
-      <div class="brand-mark auth-brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<section class="mx-auto max-w-md py-4 sm:py-8">
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+    <div class="mb-6 flex flex-col items-center text-center space-y-2.5">
+      <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         </svg>
-      </div>
-      <h1>Sign in to TaksoChat</h1>
-      <p class="auth-subtitle">Use an existing user account for a verified chat badge and cross-session edit/delete controls.</p>
+      </span>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sign in to TaksoChat</h1>
+      <p class="text-sm text-slate-600 dark:text-slate-400">
+        Use an existing account for a verified badge and cross-session message editing.
+      </p>
     </div>
 
     <% if (error) { %>
-      <div class="tc-alert tc-alert-danger" role="alert"><%= error %></div>
+      <div class="mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" role="alert">
+        <svg class="mt-0.5 shrink-0 text-red-600 dark:text-red-400" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span><%= error %></span>
+      </div>
     <% } %>
 
-    <form action="/login" method="post" class="auth-form" autocomplete="on">
+    <form action="/login" method="post" class="space-y-4" autocomplete="on">
       <input type="hidden" name="next" value="<%= nextPath %>">
 
-      <div class="form-group">
-        <label for="LoginUsername">Username</label>
-        <input
-          type="text"
-          id="LoginUsername"
-          name="username"
-          value="<%= username %>"
-          class="form-control tc-input"
-          placeholder="Enter your username"
-          required
-          autofocus
-          autocomplete="username"
-        >
+      <div class="space-y-1.5">
+        <label for="LoginUsername" class="block text-sm font-medium text-slate-800 dark:text-slate-200">Username</label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-400" aria-hidden="true">@</span>
+          <input
+            type="text"
+            id="LoginUsername"
+            name="username"
+            value="<%= username %>"
+            placeholder="Enter your username"
+            required
+            autofocus
+            autocomplete="username"
+            class="h-10 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 text-sm font-mono text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+          >
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="LoginPassword">Password</label>
-        <input
-          type="password"
-          id="LoginPassword"
-          name="password"
-          class="form-control tc-input"
-          placeholder="Enter your password"
-          required
-          autocomplete="current-password"
-        >
+      <div class="space-y-1.5">
+        <label for="LoginPassword" class="block text-sm font-medium text-slate-800 dark:text-slate-200">Password</label>
+        <div class="relative">
+          <input
+            type="password"
+            id="LoginPassword"
+            name="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+            class="h-10 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+          >
+          <button
+            type="button"
+            data-password-toggle
+            data-password-target="LoginPassword"
+            aria-label="Show password"
+            aria-pressed="false"
+            class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer tw-focus-ring dark:hover:bg-slate-700 dark:hover:text-slate-200"
+          >
+            <svg data-eye-open viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg data-eye-closed class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <button type="submit" class="btn tc-btn-primary btn-block">Sign In</button>
+      <button
+        type="submit"
+        class="inline-flex h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 cursor-pointer tw-focus-ring"
+      >Sign In</button>
     </form>
 
-    <div class="auth-divider"><span>or</span></div>
+    <div class="my-5 flex items-center gap-3 text-xs text-slate-400">
+      <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+      <span>or</span>
+      <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+    </div>
 
-    <div class="auth-links">
-      <a href="/chat" class="btn tc-btn-secondary btn-block">Continue as Guest</a>
-      <p class="auth-footer-note">
-        Need an account? <a href="/users/new">Create one in Users</a>
+    <div class="space-y-3">
+      <a
+        href="/chat"
+        class="inline-flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 tw-focus-ring dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      >Continue as Guest</a>
+
+      <p class="text-center text-xs text-slate-500 dark:text-slate-400">
+        Need an account?
+        <a href="/users/new" class="font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">Create one in Users</a>
       </p>
     </div>
   </div>

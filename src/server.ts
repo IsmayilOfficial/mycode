@@ -196,10 +196,13 @@ app.get('/chat', (req: Request, res: Response) => {
   }
   const room = ChatMessageRepo.ensureRoom(req.query.room);
   const roomSummaries = ChatMessageRepo.roomSummaries();
+  const roomDescription =
+    roomSummaries.find((s) => s.name === room)?.description ?? ChatMessageRepo.getRoomDescription(room);
   res.render('chat/index', {
     title: `#${room} — TaksoChat`,
     user,
     room,
+    roomDescription,
     rooms: roomSummaries.map((s) => s.name),
     roomSummaries,
     isSignedIn: Boolean(authUser),
@@ -212,9 +215,73 @@ app.get('/api/chat/rooms', (_req: Request, res: Response) => {
   res.json({ rooms: ChatMessageRepo.rooms() });
 });
 
-// Summary of latest message IDs per channel for unread badges
+// Summary of latest message IDs and descriptions per channel
 app.get('/api/chat/rooms/summary', (_req: Request, res: Response) => {
   res.json({ rooms: ChatMessageRepo.roomSummaries() });
+});
+
+// Update channel description
+app.patch('/api/chat/rooms/:room', (req: Request, res: Response) => {
+  const rawRoom = typeof req.params.room === 'string' ? req.params.room : '';
+  const targetRoom = normalizeRoom(rawRoom);
+  const rawDescription = typeof req.body?.description === 'string' ? req.body.description : '';
+  const updated = ChatMessageRepo.updateRoomDescription(targetRoom, rawDescription);
+  if (!updated) {
+    return res.status(404).json({ error: 'Channel not found.' });
+  }
+  io.emit('room:updated', updated);
+  return res.json(updated);
+});
+
+// Delete a custom channel (lobby is protected)
+app.delete('/api/chat/rooms/:room', (req: Request, res: Response) => {
+  const rawRoom = typeof req.params.room === 'string' ? req.params.room : '';
+  const targetRoom = normalizeRoom(rawRoom);
+  if (targetRoom === 'lobby') {
+    return res.status(400).json({ error: 'The #lobby channel cannot be deleted.' });
+  }
+  const result = ChatMessageRepo.deleteRoom(targetRoom);
+  if (!result.deleted) {
+    return res.status(404).json({ error: 'Channel not found.' });
+  }
+  for (const imgUrl of result.imageUrls) {
+    deleteLocalUploadFile(imgUrl, uploadDir);
+  }
+  for (const audioUrl of result.audioUrls) {
+    deleteLocalUploadFile(audioUrl, audioUploadDir);
+  }
+
+  // Move any connected clients from deleted room back to #lobby cleanly
+  const movedSocketIds: string[] = [];
+  for (const [socketId, client] of onlineClients.entries()) {
+    if (client.room === targetRoom) {
+      client.room = 'lobby';
+      client.typing = false;
+      movedSocketIds.push(socketId);
+    }
+  }
+  const fallbackDescription = ChatMessageRepo.getRoomDescription('lobby');
+  const lobbyHistory = ChatMessageRepo.recent('lobby', 100);
+  const lobbyPinned = ChatMessageRepo.pinned('lobby');
+  for (const socketId of movedSocketIds) {
+    const s = io.sockets.sockets.get(socketId);
+    if (!s) continue;
+    s.leave(targetRoom);
+    s.join('lobby');
+    s.emit('room:joined', { room: 'lobby', description: fallbackDescription });
+    s.emit('chat:history', {
+      room: 'lobby',
+      messages: lobbyHistory,
+      pinnedMessages: lobbyPinned,
+    });
+  }
+  io.emit('room:deleted', { room: targetRoom, fallbackRoom: 'lobby' });
+  broadcastRooms();
+  if (movedSocketIds.length > 0) {
+    broadcastPresence('lobby');
+    broadcastTyping('lobby');
+  }
+  return res.json({ ok: true, room: targetRoom, fallbackRoom: 'lobby' });
 });
 
 // Search persisted chat messages in SQLite (optionally scoped to a room)
@@ -604,6 +671,7 @@ io.on('connection', (socket) => {
 
   socket.emit('room:joined', {
     room: initialRoom,
+    description: ChatMessageRepo.getRoomDescription(initialRoom),
     ownerTag: computeOwnerTag(
       sessionAuthUser ? sessionAuthUser.id : null,
       sessionAuthUser ? null : sessionGuestId
@@ -655,7 +723,10 @@ io.on('connection', (socket) => {
         socket.join(nextRoom);
       }
 
-      socket.emit('room:joined', { room: nextRoom });
+      socket.emit('room:joined', {
+        room: nextRoom,
+        description: ChatMessageRepo.getRoomDescription(nextRoom),
+      });
       socket.emit('chat:history', {
         room: nextRoom,
         messages: ChatMessageRepo.recent(nextRoom, 100),

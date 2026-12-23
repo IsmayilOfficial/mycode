@@ -1,98 +1,147 @@
 <%- include('../partials/header') %>
+<% const summaries = Array.isArray(roomSummaries) ? roomSummaries : []; %>
 
-<section class="home-hero">
-  <div class="home-hero-content">
-    <p class="home-eyebrow">Real-time team workspace</p>
-    <h1>Channels, threads, and voice clips in one fast room.</h1>
-    <p class="home-lead">
-      Jump straight into a conversation as a guest or sign in with your account to get a verified badge and manage your messages across sessions.
-    </p>
-    <div class="home-cta-row">
-      <a class="btn tc-btn-primary btn-lg" href="/chat">Open Chat Workspace</a>
-      <% if (authUser) { %>
-        <a class="btn tc-btn-secondary btn-lg" href="/users">Manage Users</a>
+<div class="space-y-12 sm:space-y-14">
+  <!-- Hero -->
+  <section class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-6 py-12 sm:px-10 sm:py-16 dark:border-slate-800 dark:bg-slate-900">
+    <div class="max-w-2xl space-y-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+        Real-time team workspace
+      </p>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.1] dark:text-white">
+        Channels, threads, and voice clips in one fast room.
+      </h1>
+      <p class="text-base text-slate-600 leading-relaxed dark:text-slate-300">
+        Jump straight into a conversation as a guest or sign in with your account for a verified chat badge, cross-session editing, and profile activity history.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <a
+          href="/chat"
+          class="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 tw-focus-ring"
+        >
+          <span>Open Chat Workspace</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+        <% if (authUser) { %>
+          <a
+            href="/users"
+            class="inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 tw-focus-ring dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >Manage Users</a>
+        <% } else { %>
+          <a
+            href="/login"
+            class="inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 tw-focus-ring dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >Sign In</a>
+          <a
+            href="/users"
+            class="inline-flex h-11 items-center whitespace-nowrap rounded-lg px-4 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 tw-focus-ring dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          >Manage Users</a>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Channels -->
+  <section class="space-y-4">
+    <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Active Channels</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Pick a channel to jump straight into the live stream.</p>
+      </div>
+      <a href="/chat" class="text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 tw-focus-ring rounded">
+        Browse all in Chat →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <% if (summaries.length === 0) { %>
+        <a
+          href="/chat?room=lobby"
+          class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/20 tw-focus-ring dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500/50 dark:hover:bg-slate-800/70"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-mono text-base font-semibold text-slate-900 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-400">#lobby</span>
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Join</span>
+          </div>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Start the conversation in the default room.</p>
+        </a>
       <% } else { %>
-        <a class="btn tc-btn-secondary btn-lg" href="/login">Sign In</a>
-        <a class="btn tc-btn-subtle btn-lg" href="/users">Manage Users</a>
+        <% for (const ch of summaries) { %>
+          <a
+            href="/chat?room=<%= encodeURIComponent(ch.name) %>"
+            class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/20 tw-focus-ring dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500/50 dark:hover:bg-slate-800/70"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <span class="truncate font-mono text-base font-semibold text-slate-900 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-400">#<%= ch.name %></span>
+              <span class="shrink-0 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                <%= ch.messageCount %> <%= ch.messageCount === 1 ? 'msg' : 'msgs' %>
+              </span>
+            </div>
+            <p class="mt-2 text-sm text-slate-600 line-clamp-2 dark:text-slate-400">
+              <%= ch.description || (ch.messageCount > 0 ? 'Active channel — click to open.' : 'Ready for your first message.') %>
+            </p>
+          </a>
+        <% } %>
       <% } %>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="home-section">
-  <div class="home-section-header">
-    <h2>Active Channels</h2>
-    <p>Pick a channel to jump straight into the live stream.</p>
-  </div>
-  <div class="channel-grid">
-    <% const summaries = Array.isArray(roomSummaries) ? roomSummaries : []; %>
-    <% if (summaries.length === 0) { %>
-      <a href="/chat?room=lobby" class="channel-card">
-        <div class="channel-card-top">
-          <span class="channel-card-name">#lobby</span>
-          <span class="channel-card-count">Join</span>
-        </div>
-        <p class="channel-card-meta">Start the conversation</p>
-      </a>
-    <% } else { %>
-      <% for (const ch of summaries) { %>
-        <a href="/chat?room=<%= encodeURIComponent(ch.name) %>" class="channel-card">
-          <div class="channel-card-top">
-            <span class="channel-card-name">#<%= ch.name %></span>
-            <span class="channel-card-count"><%= ch.messageCount %> <%= ch.messageCount === 1 ? 'msg' : 'msgs' %></span>
-          </div>
-          <p class="channel-card-meta">
-            <%= ch.messageCount > 0 ? 'Active channel — click to open' : 'Ready for your first message' %>
-          </p>
-        </a>
-      <% } %>
-    <% } %>
-  </div>
-</section>
+  <!-- Core Capabilities -->
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Built for everyday conversations</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Everything saves locally in SQLite and syncs instantaneously over Socket.io.</p>
+    </div>
 
-<section class="home-section">
-  <div class="home-section-header">
-    <h2>Built for everyday conversations</h2>
-    <p>Everything stays saved locally in SQLite and syncs instantaneously over Socket.io.</p>
-  </div>
-  <div class="feature-grid">
-    <article class="feature-card">
-      <div class="feature-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="9" x2="20" y2="9"></line>
-          <line x1="4" y1="15" x2="20" y2="15"></line>
-          <line x1="10" y1="3" x2="8" y2="21"></line>
-          <line x1="16" y1="3" x2="14" y2="21"></line>
-        </svg>
-      </div>
-      <h3>Channels, Threads &amp; Unread Badges</h3>
-      <p>Organize discussions into rooms with live unread counters, pinned messages, instant search, and side-panel threaded replies.</p>
-    </article>
+    <div class="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+      <article class="space-y-2.5 p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="9" x2="20" y2="9"></line>
+            <line x1="4" y1="15" x2="20" y2="15"></line>
+            <line x1="10" y1="3" x2="8" y2="21"></line>
+            <line x1="16" y1="3" x2="14" y2="21"></line>
+          </svg>
+        </span>
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white">Channels, Threads &amp; Search</h3>
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Organize discussions with channel descriptions, unread badges, pinned messages, threaded replies, and cross-channel search.
+        </p>
+      </article>
 
-    <article class="feature-card">
-      <div class="feature-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-          <line x1="12" y1="19" x2="12" y2="23"></line>
-          <line x1="8" y1="23" x2="16" y2="23"></line>
-        </svg>
-      </div>
-      <h3>Voice Clips, Images &amp; Code</h3>
-      <p>Record voice notes right in the browser, share validated image uploads or links, and post formatted code blocks with one-click copy.</p>
-    </article>
+      <article class="space-y-2.5 p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </span>
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white">Voice Clips, Images &amp; Code</h3>
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Record voice notes right in the browser, share validated images, react with emojis, and post formatted code snippets.
+        </p>
+      </article>
 
-    <article class="feature-card">
-      <div class="feature-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          <polyline points="9 12 11 14 15 10"></polyline>
-        </svg>
-      </div>
-      <h3>Optional Accounts &amp; Message Control</h3>
-      <p>Sign in with any account from Users for verified identity, or chat as a guest. Edit and delete your own messages in real time with exports anytime.</p>
-    </article>
-  </div>
-</section>
+      <article class="space-y-2.5 p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+        </span>
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white">Optional Accounts &amp; Presence</h3>
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          See who is online and typing in real time, sign in for verified badges and activity logs, or jump in immediately as a guest.
+        </p>
+      </article>
+    </div>
+  </section>
+</div>
 
 <%- include('../partials/footer') %>

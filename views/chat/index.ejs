@@ -112,9 +112,24 @@
   <!-- Center Main Chat Pane -->
   <section class="workspace-center" aria-label="Active chat channel">
     <div class="chat-header">
-      <div class="chat-header-title">
-        <span class="chat-header-hash" aria-hidden="true">#</span>
-        <h1 id="MessagesRoomHeading"><%= room %></h1>
+      <div class="chat-header-main">
+        <div class="chat-header-title">
+          <span class="chat-header-hash" aria-hidden="true">#</span>
+          <h1 id="MessagesRoomHeading"><%= room %></h1>
+          <button
+            type="button"
+            id="ChannelSettingsBtn"
+            class="chat-settings-btn"
+            title="Channel description &amp; settings"
+            aria-label="Channel description and settings"
+          >
+            <svg class="tc-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+        <p id="RoomDescriptionText" class="chat-header-desc <%= roomDescription ? '' : 'hidden' %>"><%= roomDescription || '' %></p>
       </div>
 
       <div class="chat-header-tools">
@@ -124,8 +139,16 @@
             id="MessageSearch"
             placeholder="Filter messages in #<%= room %>..."
             class="form-control input-sm chat-search-input"
-            aria-label="Filter messages in active channel"
+            aria-label="Search messages"
           >
+          <button
+            type="button"
+            id="SearchScopeBtn"
+            class="btn btn-default btn-xs search-scope-btn"
+            data-scope="room"
+            aria-pressed="false"
+            title="Switch between current channel and all channels"
+          >All rooms</button>
           <button type="button" id="ClearSearchBtn" class="btn btn-default btn-xs chat-search-clear" disabled>Clear</button>
         </div>
 
@@ -338,6 +361,55 @@
       </form>
     </div>
   </aside>
+</div>
+
+<!-- Channel Settings Modal -->
+<div id="ChannelSettingsModal" class="channel-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ChannelModalTitle">
+  <div id="ChannelSettingsBackdrop" class="channel-modal-backdrop"></div>
+  <div class="channel-modal-card">
+    <div class="channel-modal-header">
+      <div>
+        <h2 id="ChannelModalTitle">Channel Settings</h2>
+        <p id="ChannelModalName" class="channel-modal-sub">#<%= room %></p>
+      </div>
+      <button type="button" id="CloseChannelModalBtn" class="btn btn-default btn-xs" aria-label="Close channel settings">Close</button>
+    </div>
+
+    <div class="channel-modal-body">
+      <form id="ChannelDescForm">
+        <div class="form-group">
+          <label for="ChannelDescInput" class="control-label">Channel description</label>
+          <textarea
+            id="ChannelDescInput"
+            rows="3"
+            maxlength="160"
+            class="form-control tc-input"
+            placeholder="Describe what this channel is for..."
+          ><%= roomDescription || '' %></textarea>
+          <span class="channel-desc-hint">Up to 160 characters. Visible to everyone in this channel and on the Home page.</span>
+        </div>
+        <div class="channel-modal-actions">
+          <button type="submit" id="SaveChannelDescBtn" class="btn tc-btn-primary btn-sm">Save Description</button>
+          <span id="ChannelSettingsStatus" class="channel-settings-status" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <div class="channel-danger-zone">
+        <div>
+          <strong>Delete channel</strong>
+          <p id="ChannelDeleteHint">Permanently remove this channel and all of its messages.</p>
+        </div>
+        <div class="channel-delete-controls">
+          <button type="button" id="DeleteChannelToggleBtn" class="btn btn-xs tc-btn-danger-outline">Delete Channel</button>
+          <div id="DeleteChannelConfirmBox" class="channel-delete-confirm hidden">
+            <span class="channel-delete-prompt">Delete?</span>
+            <button type="button" id="DeleteChannelConfirmBtn" class="btn btn-danger btn-xs">Confirm</button>
+            <button type="button" id="DeleteChannelCancelBtn" class="btn btn-default btn-xs">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
